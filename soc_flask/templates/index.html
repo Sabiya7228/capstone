@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentinelSOC — Integrated SOC & Email Cryptographic Security</title>
+<style>
+:root{
+  --bg:#f5f7fb;--panel:#fff;--panel2:#f8fafc;--text:#172033;--muted:#667085;
+  --line:#e5e9f0;--nav:#0b1220;--nav2:#111b2d;--blue:#2563eb;--cyan:#0891b2;
+  --red:#dc2626;--amber:#d97706;--green:#16a34a;--purple:#7c3aed;--shadow:0 8px 28px rgba(16,24,40,.06)
+}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}.app{display:flex;min-height:100vh}
+.sidebar{width:258px;background:var(--nav);color:white;position:fixed;inset:0 auto 0 0;padding:18px 14px;z-index:10}
+.brand{display:flex;gap:11px;align-items:center;padding:7px 10px 25px}.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:grid;place-items:center;font-weight:900}.brand b{font-size:17px}.brand small{display:block;color:#98a2b3;font-size:10px;margin-top:3px}
+.section-label{font-size:10px;color:#667085;text-transform:uppercase;letter-spacing:1px;padding:12px 12px 6px}
+.nav{display:grid;gap:4px}.nav button{border:0;background:none;color:#aab4c3;text-align:left;padding:10px 11px;border-radius:8px;cursor:pointer;font-size:13px;width:100%}.nav button:hover,.nav button.active{background:var(--nav2);color:#fff}.nav i{display:inline-block;width:25px;font-style:normal}
+.side-status{position:absolute;bottom:15px;left:14px;right:14px;border-top:1px solid #263244;padding:14px 10px;font-size:11px;color:#98a2b3}.side-status strong{color:#6ee7b7}
+.main{margin-left:258px;width:calc(100% - 258px)}.topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:8}.search{width:360px;border:1px solid var(--line);background:#f8fafc;border-radius:9px;padding:10px 13px;outline:none}.topright{display:flex;gap:18px;align-items:center}.live{font-size:12px;color:#475467}.live:before{content:"";display:inline-block;width:8px;height:8px;background:#22c55e;border-radius:50%;margin-right:6px}.avatar{width:34px;height:34px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:grid;place-items:center;font-weight:800}
+.content{padding:26px 28px 45px}.screen{display:none}.screen.active{display:block}.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}.head h1{margin:0;font-size:24px}.head p{margin:5px 0 0;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px}.btn{border:1px solid var(--line);background:#fff;color:#344054;border-radius:8px;padding:9px 13px;cursor:pointer;font-weight:650;font-size:12px}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{background:#fff1f2;color:#b42318;border-color:#fecdd3}.btn.success{background:#ecfdf3;color:#027a48;border-color:#abefc6}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.grid2{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:var(--shadow)}.card h3{font-size:14px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:4px}.metric{font-size:27px;font-weight:800;margin:12px 0 4px}.metric-note{font-size:11px}.up{color:#b42318}.good{color:#027a48}.warn{color:#b54708}
+.kpi-icon{float:right;width:32px;height:32px;border-radius:9px;background:#eff6ff;color:#2563eb;display:grid;place-items:center}
+.chart{height:210px;display:flex;align-items:flex-end;gap:10px;padding:20px 5px 0}.barwrap{height:100%;flex:1;display:flex;align-items:flex-end}.bar{width:100%;max-width:25px;margin:auto;border-radius:5px 5px 0 0;background:#60a5fa}.bar.red{background:#fca5a5}.xlabels{display:flex;justify-content:space-between;color:#98a2b3;font-size:10px}.legend{display:flex;gap:16px;font-size:10px;color:#667085;margin-top:8px}.legend span:before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:#60a5fa;margin-right:5px}.legend .red:before{background:#fca5a5}
+.health{display:grid;gap:13px;margin-top:18px}.healthrow{display:grid;grid-template-columns:110px 1fr 42px;gap:9px;align-items:center;font-size:11px}.track{height:7px;background:#eef2f6;border-radius:9px;overflow:hidden}.fill{height:100%;background:#22c55e}.fill.warn{background:#f59e0b}.fill.red{background:#ef4444}
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.pill{padding:5px 9px;border-radius:20px;font-size:10px;font-weight:700}.critical{background:#fee2e2;color:#b91c1c}.moderate{background:#fef3c7;color:#b45309}.low{background:#dcfce7;color:#15803d}.info{background:#e0f2fe;color:#0369a1}.purple{background:#ede9fe;color:#6d28d9}
+.tablecard{margin-top:14px}.tablehead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.filters{display:flex;gap:7px}.filters select,.filters input{border:1px solid var(--line);background:white;border-radius:7px;padding:8px;font-size:11px;color:#475467}table{width:100%;border-collapse:collapse;margin-top:13px}th,td{padding:11px 8px;border-top:1px solid var(--line);font-size:11px;text-align:left;vertical-align:middle}th{color:#667085;background:#fafbfc}td b{font-weight:650}.status-open{color:#b42318}.status-ok{color:#027a48}.status-action{color:#4338ca}
+.alert-list{margin-top:12px}.alert{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.alert:first-child{border-top:0}.aicon{width:30px;height:30px;border-radius:8px;background:#fee2e2;color:#b91c1c;display:grid;place-items:center}.alert b{font-size:11px}.alert p{margin:3px 0 0;color:var(--muted);font-size:10px}
+.barline{height:9px;background:#eef2f6;border-radius:9px;overflow:hidden;margin-top:6px}.barline div{height:100%;background:#2563eb}
+.email-hero{background:linear-gradient(120deg,#0f1b33,#182c52);color:#fff;border-radius:14px;padding:23px;margin-bottom:14px}.email-hero h2{margin:0;font-size:20px}.email-hero p{color:#c7d2e5;font-size:11px;max-width:760px;line-height:1.6}.email-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:17px}.email-stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);padding:12px;border-radius:9px}.email-stat b{font-size:20px;display:block}.email-stat span{font-size:9px;color:#c7d2e5}
+.risk{display:flex;align-items:center;gap:15px}.ring{width:90px;height:90px;border-radius:50%;background:conic-gradient(#f59e0b 0 65%,#e8edf4 65%);display:grid;place-items:center}.ring:after{content:"65";background:white;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px}.finding{padding:11px;border:1px solid var(--line);border-radius:9px;margin-top:9px}.finding-top{display:flex;justify-content:space-between}.finding small{display:block;color:var(--muted);margin-top:4px;font-size:10px}
+.upload{border:2px dashed #cbd5e1;border-radius:12px;padding:35px;text-align:center;background:#f8fafc}.upload .big{font-size:30px}.upload p{font-size:11px;color:var(--muted)}.file-list{margin-top:12px;display:grid;gap:8px}.file{display:flex;justify-content:space-between;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:11px}
+.timeline{border-left:2px solid #dbe3ef;margin:15px 0 0 8px;padding-left:18px}.eventline{position:relative;padding-bottom:17px;font-size:11px}.eventline:before{content:"";position:absolute;left:-25px;top:2px;width:9px;height:9px;border-radius:50%;background:#2563eb}.eventline b{font-size:11px}.eventline span{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.settings{display:grid;gap:10px}.setting{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--line);font-size:11px}.toggle{width:38px;height:21px;background:#2563eb;border-radius:20px;padding:3px}.toggle:after{content:"";display:block;width:15px;height:15px;background:white;border-radius:50%;margin-left:17px}
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:30;align-items:center;justify-content:center}.modal.show{display:flex}.modalbox{width:min(650px,92vw);background:white;border-radius:14px;padding:20px;box-shadow:0 30px 70px rgba(0,0,0,.25)}.modalhead{display:flex;justify-content:space-between}.close{border:0;background:#f2f4f7;border-radius:7px;padding:7px;cursor:pointer}.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.detail{background:#f8fafc;padding:11px;border-radius:8px}.detail small{display:block;color:var(--muted);margin-bottom:4px}
+.toast{max-width:460px;line-height:1.45;position:fixed;right:22px;bottom:22px;background:#101828;color:white;padding:12px 16px;border-radius:8px;font-size:11px;display:none;z-index:40}
+a.btn{text-decoration:none;display:inline-block}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.small{padding:5px 8px;font-size:11px}
+.cfg{width:96px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;text-align:right}.setting input[type=checkbox]{width:18px;height:18px}
+.simbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pill.live-on{background:#dcfce7;color:#15803d}.pill.live-off{background:#f2f4f7;color:#667085}
+.empty-row{color:#98a2b3;padding:14px 8px}.rowbtns{display:flex;gap:6px;flex-wrap:wrap}
+.scope-note{display:inline-block;margin-top:10px;font-size:9px;letter-spacing:.03em;color:#fcd34d;background:rgba(252,211,77,.12);border:1px solid rgba(252,211,77,.3);padding:4px 8px;border-radius:5px}
+@media(max-width:1100px){.grid4{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.email-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.sidebar{width:68px}.brand span,.section-label,.nav button span,.side-status{display:none}.main{margin-left:68px;width:calc(100% - 68px)}.topbar{padding:0 12px}.search{width:170px}.content{padding:18px 12px}.grid4,.grid3{grid-template-columns:1fr}.email-stats{grid-template-columns:1fr 1fr}.head{align-items:flex-start;gap:12px;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">S</div><span><b>SentinelSOC</b><small>AI Security Operations</small></span></div>
+  <div class="section-label">Monitoring</div>
+  <nav class="nav">
+    <button class="active" onclick="go('dashboard',this)"><i>▦</i><span>Dashboard</span></button>
+    <button onclick="go('events',this)"><i>◉</i><span>Security Events</span></button>
+    <button onclick="go('alerts',this)"><i>⚠</i><span>Alerts & Priorities</span></button>
+    <button onclick="go('logs',this)"><i>≋</i><span>Log Health</span></button>
+    <button onclick="go('auth',this)"><i>♙</i><span>Authentication</span></button>
+  </nav>
+  <div class="section-label">Email Security</div>
+  <nav class="nav">
+    <button onclick="go('email',this)"><i>✉</i><span>Email Security</span></button>
+    <button onclick="go('pcap',this)"><i>⇧</i><span>PCAP Analysis</span></button>
+    <button onclick="go('certs',this)"><i>◇</i><span>Certificates & TLS</span></button>
+  </nav>
+  <div class="section-label">Operations</div>
+  <nav class="nav">
+    <button onclick="go('response',this)"><i>↯</i><span>Response Console</span></button>
+    <button onclick="go('reports',this)"><i>◫</i><span>Reports</span></button>
+    <button onclick="go('settings',this)"><i>⚙</i><span>Configuration</span></button>
+  </nav>
+  <div class="side-status">System status<br><strong id="sideStatus">● Starting…</strong></div>
+</aside>
+
+<main class="main">
+<header class="topbar"><input class="search" id="globalSearch" placeholder="Search IP, alert type or source, then press Enter"><div class="topright"><span class="live" id="liveStatus">Connecting…</span><div class="avatar">AS</div></div></header>
+<section class="content">
+
+<!-- DASHBOARD -->
+<div class="screen active" id="dashboard">
+<div class="head"><div><h1>SOC Command Center</h1><p>Real-time SOC monitoring: every event is analysed the moment it arrives, no scan button needed</p></div><div class="actions"><a class="btn" href="/api/report/alerts.csv" download>Export Alerts (CSV)</a><button class="btn danger" id="resetBtn">Reset Data</button></div></div>
+<div class="grid4">
+<div class="card"><span class="kpi-icon">⚠</span><div class="sub">Active Alerts</div><div class="metric" id="kpiActiveAlerts">—</div><div class="metric-note" id="kpiActiveAlertsNote"></div></div>
+<div class="card"><span class="kpi-icon">!</span><div class="sub">Critical Events</div><div class="metric" id="kpiCritical">—</div><div class="metric-note up" id="kpiCriticalNote"></div></div>
+<div class="card"><span class="kpi-icon">✉</span><div class="sub">Email Risk Findings</div><div class="metric">—</div><div class="metric-note">Not part of the SOC backend<br><span class="scope-note">teammate's module</span></div></div>
+<div class="card"><span class="kpi-icon">↯</span><div class="sub">Automated Responses</div><div class="metric" id="kpiResponses">—</div><div class="metric-note good" id="kpiResponsesNote"></div></div>
+</div>
+<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3>Live Traffic Simulator <span class="pill live-off" id="simPill">stopped</span></h3><div class="sub">Stands in for a real network until real log sources are connected (see README). Start it, fire an attack, and watch every screen react on its own. Presets assume the default thresholds.</div></div><button class="btn success" id="simToggle">Start live traffic</button></div>
+<div class="simbar"><button class="btn small" data-attack="portscan">Port scan</button><button class="btn small" data-attack="exfil">Data exfiltration</button><button class="btn small" data-attack="bruteforce_moderate">Brute force (12 fails)</button><button class="btn small" data-attack="bruteforce_severe">Brute force (25 fails)</button><button class="btn small" data-attack="mistyped">Mistyped password (no alert)</button><button class="btn small" id="silenceBtn">Silence firewall-02</button></div></div>
+<div class="grid2" style="margin-top:14px">
+<div class="card"><h3>Live Activity — events per minute</h3><div class="sub">Last 15 minutes. A red bar means a Critical alert started in that minute</div><div class="chart" id="mainChart"></div><div class="xlabels" id="chartLabels"><span>15 min ago</span><span>now</span></div><div class="legend"><span>Events</span><span class="red">Critical alert</span></div></div>
+<div class="card"><h3>Log Freshness</h3><div class="sub">How recently each source sent logs (100% = just now)</div>
+<div class="health" id="healthRows"></div>
+<div class="pills" id="dashboardPills"></div>
+</div></div>
+<div class="grid2" style="margin-top:14px">
+<div class="card"><h3>Priority Alerts</h3><div class="sub">Items requiring SOC attention</div><div class="alert-list" id="priorityAlerts"></div></div>
+<div class="card"><h3>AI Risk Distribution</h3><div class="sub">Current findings by severity</div>
+<div style="margin-top:18px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Critical</span><b id="distCriticalN">0</b></div><div class="barline"><div id="distCriticalBar" style="width:0%;background:#dc2626"></div></div></div>
+<div style="margin-top:15px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Moderate</span><b id="distModerateN">0</b></div><div class="barline"><div id="distModerateBar" style="width:0%;background:#d97706"></div></div></div>
+<div style="margin-top:15px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Low</span><b id="distLowN">0</b></div><div class="barline"><div id="distLowBar" style="width:0%;background:#16a34a"></div></div></div>
+</div></div>
+</div>
+
+<!-- EVENTS -->
+<div class="screen" id="events"><div class="head"><div><h1>Security Events</h1><p>Unified event explorer across firewalls, authentication and system sources</p></div><a class="btn primary" href="/api/report/alerts.csv" download>Export CSV</a></div>
+<div class="card tablecard"><div class="tablehead"><h3>Event Stream</h3><div class="filters"><select id="evsev"><option>All Severity</option><option>Critical</option><option>Moderate</option><option>Low</option></select><select id="evsource"><option>All Sources</option><option value="firewall">firewall</option><option value="auth">auth</option></select></div></div>
+<table><thead><tr><th>Time</th><th>Event</th><th>Source IP</th><th>Source</th><th>Severity</th><th>Detection</th><th>Status</th></tr></thead><tbody id="eventsBody"></tbody></table></div></div>
+
+<!-- ALERTS -->
+<div class="screen" id="alerts"><div class="head"><div><h1>Alerts & Priorities</h1><p>Prioritized findings requiring review or response</p></div><button class="btn" id="ackAllBtn">Acknowledge Visible</button></div>
+<div class="grid3">
+<div class="card"><div class="sub">Critical</div><div class="metric" id="alertCritN">—</div><div class="metric-note up">Requires immediate review</div></div>
+<div class="card"><div class="sub">Moderate</div><div class="metric" id="alertModN">—</div><div class="metric-note warn">Monitor and investigate</div></div>
+<div class="card"><div class="sub">Low</div><div class="metric" id="alertLowN">—</div><div class="metric-note good">Routine monitoring</div></div>
+</div>
+<div class="card tablecard"><h3>Alert Queue</h3><table><thead><tr><th>Priority</th><th>Finding</th><th>Source</th><th>Risk</th><th>Recommended Action</th><th>Status</th><th></th></tr></thead><tbody id="alertsBody"></tbody></table></div></div>
+
+<!-- LOGS -->
+<div class="screen" id="logs"><div class="head"><div><h1>Log Health</h1><p>Expected log streams, delays and monitoring gaps</p></div><button class="btn primary" id="logsCheckBtn">Check Now</button></div>
+<div class="grid4"><div class="card"><div class="sub">Streams Monitored</div><div class="metric" id="logsMonitoredN">—</div></div><div class="card"><div class="sub">Healthy</div><div class="metric good" id="logsHealthyN">—</div></div><div class="card"><div class="sub">Delayed</div><div class="metric warn" id="logsDelayedN">—</div></div><div class="card"><div class="sub">Missing</div><div class="metric up" id="logsMissingN">—</div></div></div>
+<div class="card tablecard"><h3>Log Stream Status</h3><table><thead><tr><th>Source</th><th>Last Received</th><th>Alert After</th><th>Delay</th><th>Status</th></tr></thead><tbody id="logsBody"></tbody></table></div></div>
+
+<!-- AUTH -->
+<div class="screen" id="auth"><div class="head"><div><h1>Authentication Monitoring</h1><p>Failed-login activity and threshold-based detection (evaluated live on every failed login)</p></div><button class="btn primary" id="authEvalBtn">Refresh now</button></div>
+<div class="grid3"><div class="card"><div class="sub">Failed Attempts</div><div class="metric" id="authFailedN">—</div></div><div class="card"><div class="sub">Threshold Crossings</div><div class="metric" id="authCrossN">—</div></div><div class="card"><div class="sub">Sources Blocked</div><div class="metric good" id="authBlockedN">—</div></div></div>
+<div class="card tablecard"><h3>Authentication Anomalies</h3><table><thead><tr><th>Source IP</th><th>User / Target</th><th>Failures</th><th>Window</th><th>Severity</th><th>Action</th></tr></thead><tbody id="authBody"></tbody></table></div></div>
+
+<!-- EMAIL -->
+<div class="screen" id="email"><div class="head"><div><h1>Email Security Posture</h1><p>Passive cryptographic assessment of SMTP, IMAP and POP3 traffic</p></div><button class="btn primary" onclick="go('pcap')">Analyze PCAP</button></div>
+<div class="email-hero"><h2>SecureMailScope Intelligence</h2><p>Assess TLS versions, cipher suites, STARTTLS negotiations and digital certificates from captured email traffic without decrypting protected email content.</p><span class="scope-note">Teammate's email module: UI layout only, not connected to this SOC backend</span>
+<div class="email-stats"><div class="email-stat"><b>14</b><span>Sessions analyzed</span></div><div class="email-stat"><b>09</b><span>Crypto findings</span></div><div class="email-stat"><b>03</b><span>High risk</span></div><div class="email-stat"><b>65/100</b><span>Posture score</span></div></div></div>
+<div class="grid2"><div class="card"><h3>Cryptographic Findings</h3><div class="finding"><div class="finding-top"><b>Obsolete TLS Version</b><span class="pill critical">High</span></div><small>SMTP • TLS 1.0 observed in captured session</small></div>
+<div class="finding"><div class="finding-top"><b>Weak Cipher Suite</b><span class="pill moderate">Medium</span></div><small>IMAP • Weak cipher negotiated</small></div>
+<div class="finding"><div class="finding-top"><b>STARTTLS Configuration</b><span class="pill moderate">Medium</span></div><small>SMTP • Encryption transition requires review</small></div>
+<div class="finding"><div class="finding-top"><b>Certificate Expiration</b><span class="pill critical">High</span></div><small>IMAP • Certificate validity period issue</small></div></div>
+<div class="card"><h3>Overall Email Security Risk</h3><div class="sub">Based on analyzed cryptographic findings</div><div class="risk" style="margin-top:18px"><div class="ring"></div><div><b style="font-size:17px">Moderate Risk</b><p style="font-size:11px;color:#667085">65 / 100 posture score</p><span class="pill moderate">Remediation recommended</span></div></div>
+<div class="pills"><span class="pill info">SMTP</span><span class="pill info">IMAP</span><span class="pill info">POP3</span></div></div></div>
+</div>
+
+<!-- PCAP -->
+<div class="screen" id="pcap"><div class="head"><div><h1>PCAP Analysis</h1><p>Upload an authorized capture for passive email and network security analysis</p></div></div>
+<div class="card"><div class="upload"><div class="big">⇧</div><h3>Drop PCAP file here</h3><p>Supported workflow: SMTP, IMAP, POP3 traffic and TLS/STARTTLS analysis</p><span class="scope-note">Teammate's email module: UI layout only, not connected to this SOC backend</span><br><button class="btn primary" style="margin-top:12px" onclick="simulatePCAP()">Select & Analyze PCAP</button></div>
+<div class="file-list"><div class="file"><span>mail_lab_capture_01.pcap</span><span class="pill low">Analyzed</span></div><div class="file"><span>smtp_tls_test.pcap</span><span class="pill moderate">4 Findings</span></div><div class="file"><span>auth_firewall_sample.pcap</span><span class="pill info">Processing</span></div></div></div>
+<div class="grid3" style="margin-top:14px"><div class="card"><div class="sub">Packets</div><div class="metric">18,420</div></div><div class="card"><div class="sub">Email Sessions</div><div class="metric">14</div></div><div class="card"><div class="sub">Findings</div><div class="metric warn">09</div></div></div></div>
+
+<!-- CERTS -->
+<div class="screen" id="certs"><div class="head"><div><h1>Certificates & TLS</h1><p>Certificate validation, protocol and cipher visibility from captured sessions</p><span class="scope-note">Teammate's email module: UI layout only, not connected to this SOC backend</span></div></div>
+<div class="grid3"><div class="card"><div class="sub">TLS 1.3 Sessions</div><div class="metric good">08</div></div><div class="card"><div class="sub">Legacy TLS Sessions</div><div class="metric up">03</div></div><div class="card"><div class="sub">Certificate Issues</div><div class="metric warn">04</div></div></div>
+<div class="card tablecard"><h3>Cryptographic Observations</h3><table><thead><tr><th>Protocol</th><th>TLS</th><th>Cipher</th><th>Certificate</th><th>Finding</th><th>Risk</th></tr></thead><tbody>
+<tr><td>SMTP</td><td>TLS 1.0</td><td>Legacy</td><td>Valid</td><td>Obsolete protocol</td><td><span class="pill critical">High</span></td></tr>
+<tr><td>IMAP</td><td>TLS 1.2</td><td>Weak</td><td>Valid</td><td>Weak cipher suite</td><td><span class="pill moderate">Medium</span></td></tr>
+<tr><td>SMTP</td><td>TLS 1.2</td><td>Strong</td><td>Expired</td><td>Certificate expiration</td><td><span class="pill critical">High</span></td></tr>
+<tr><td>POP3</td><td>TLS 1.3</td><td>Strong</td><td>Valid</td><td>No issue detected</td><td><span class="pill low">Low</span></td></tr>
+</tbody></table></div></div>
+
+<!-- RESPONSE -->
+<div class="screen" id="response"><div class="head"><div><h1>Response Console</h1><p>Controlled response actions and audit trail</p></div><button class="btn primary" id="respTestBtn">Test Policy</button></div>
+<div class="grid3"><div class="card"><div class="sub">Actions Today</div><div class="metric" id="respActionsN">—</div></div><div class="card"><div class="sub">Active Restrictions</div><div class="metric" id="respActiveN">—</div></div><div class="card"><div class="sub">Pending Approval</div><div class="metric warn" id="respPendingN">—</div></div></div>
+<div class="card tablecard"><h3>Active Restrictions</h3><table><thead><tr><th>IP</th><th>Blocked at</th><th>Expires</th><th>Triggered by</th><th></th></tr></thead><tbody id="blocksBody"></tbody></table></div>
+<div class="card tablecard"><h3>Response Audit Trail</h3><table><thead><tr><th>Time</th><th>Trigger</th><th>Source</th><th>By</th><th>Action</th><th>Duration</th><th>Status</th></tr></thead><tbody id="responseBody"></tbody></table></div></div>
+
+<!-- REPORTS -->
+<div class="screen" id="reports"><div class="head"><div><h1>Reports & Analytics</h1><p>Generate security posture, incident and cryptographic assessment reports</p></div><a class="btn primary" href="/api/report/soc.html" target="_blank">Open SOC Report</a></div>
+<div class="grid3"><div class="card"><h3>Executive SOC Report</h3><div class="sub">Alerts, events, response activity and policy. Opens a printable page (use Print, then Save as PDF)</div><a class="btn" style="margin-top:15px" href="/api/report/soc.html" target="_blank">Generate</a></div><div class="card"><h3>Email Crypto Report</h3><div class="sub">TLS, ciphers, certificates and remediation<br><span class="scope-note">teammate's module</span></div><button class="btn" style="margin-top:15px" disabled>Teammate's module</button></div><div class="card"><h3>Incident Report</h3><div class="sub">Chronological alert and response timeline, downloaded as CSV</div><a class="btn" style="margin-top:15px" href="/api/report/incidents.csv" download>Download</a></div></div>
+<div class="card tablecard"><h3>About these reports</h3><p class="sub">Reports are generated on demand from the live database, so they always reflect the current state. No stored report history.</p></div></div>
+
+<!-- SETTINGS -->
+<div class="screen" id="settings"><div class="head"><div><h1>Configuration</h1><p>Detection thresholds, monitoring policies and response controls</p></div><button class="btn primary" id="saveConfigBtn">Save Changes</button></div>
+<div class="grid2"><div class="card"><h3>SOC Detection Rules</h3><div class="settings">
+<div class="setting"><span>Log delay threshold (seconds)</span><input class="cfg" id="cfgDelay" type="number" min="5"></div>
+<div class="setting"><span>Failed-login threshold (attempts)</span><input class="cfg" id="cfgFails" type="number" min="2"></div>
+<div class="setting"><span>Failed-login window (seconds)</span><input class="cfg" id="cfgWindow" type="number" min="10"></div>
+<div class="setting"><span>IP block duration (hours)</span><input class="cfg" id="cfgBlockHrs" type="number" min="1"></div>
+<div class="setting"><span>AI suspicious-behaviour detection (ML)</span><input type="checkbox" id="cfgMl"></div>
+<div class="setting"><span>Automated response (block Critical + high-confidence only)</span><input type="checkbox" id="cfgAuto"></div>
+</div></div>
+<div class="card"><h3>Email Security Policies <span class="scope-note">teammate's module</span></h3><div class="settings">
+<div class="setting"><span>Analyze SMTP traffic</span><div class="toggle"></div></div>
+<div class="setting"><span>Analyze IMAP traffic</span><div class="toggle"></div></div>
+<div class="setting"><span>Analyze POP3 traffic</span><div class="toggle"></div></div>
+<div class="setting"><span>Certificate validation</span><div class="toggle"></div></div>
+<div class="setting"><span>AI/ML risk scoring</span><div class="toggle"></div></div>
+</div></div></div>
+<div class="card" style="margin-top:14px"><h3>Automated Response Policy</h3><p class="sub">Responses are limited to selected high-confidence security events and are recorded in the audit trail.</p><div class="pills" id="policyPills"></div></div></div>
+
+</section>
+</main></div>
+
+<div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><div><h3 id="mtitle" style="margin:0">Event Details</h3><div class="sub">Unified security finding</div></div><button class="close" onclick="closeModal()">✕</button></div><div class="details"><div class="detail"><small>Source</small><b id="m1">Authentication</b></div><div class="detail"><small>Severity</small><b id="m2">Critical</b></div><div class="detail"><small>Detection</small><b id="m3">Rule + AI</b></div><div class="detail"><small>Recommended Action</small><b id="m4">Review / Respond</b></div></div><button class="btn primary" style="margin-top:15px" onclick="toast('Action recorded');closeModal()">Acknowledge & Record</button></div></div>
+<div class="toast" id="toastbox"></div>
+
+<script>
+const screens=[...document.querySelectorAll('.screen')];
+function go(id,btn){
+ screens.forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');
+ window.scrollTo({top:0,behavior:'smooth'});
+ if (window.onScreenShown) window.onScreenShown(id);
+}
+function toast(msg){const t=document.getElementById('toastbox');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+function simulatePCAP(){toast('PCAP analysis belongs to the email module (teammate\'s part). Nothing is analysed by the SOC backend.',4500)}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+</script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
