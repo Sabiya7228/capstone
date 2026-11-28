@@ -78,6 +78,8 @@ def apply_response(conn, alert, alert_id):
              "below the auto-block bar (needs Critical + high-confidence) - routed to an analyst"
     if alert.get("src_ip") in config.ALLOWLIST_IPS:
         reason = "source is on the allowlist and is never auto-blocked"
+    if not alert.get("src_ip"):
+        reason = "this alert has no source IP to block (incident-level triage) - routed to an analyst"
     insert_response(conn, {"alert_id": alert_id, "ip": alert.get("src_ip"), "action": "NOTIFY_ONLY",
                            "actor": "SYSTEM", "timestamp": now_iso(), "notes": f"No block: {reason}."})
     return "NOTIFY_ONLY"

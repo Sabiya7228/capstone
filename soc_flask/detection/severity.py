@@ -47,3 +47,18 @@ def classify_auth(failed_count):
 
 def classify_log_delay(_gap_seconds):
     return config.SEVERITY_MODERATE, False
+
+
+
+def classify_triage(grade, probabilities):
+    """Returns (severity, high_confidence), or None when the alert should be suppressed."""
+    p_tp = probabilities.get("TruePositive", 0.0)
+    if grade == "TruePositive":
+        if p_tp >= config.TRIAGE_HIGH_CONFIDENCE:
+            return config.SEVERITY_CRITICAL, True
+        return config.SEVERITY_MODERATE, False
+    if p_tp >= config.TRIAGE_MIN_TP_PROBABILITY:
+        return config.SEVERITY_MODERATE, False
+    if grade == "BenignPositive":
+        return config.SEVERITY_LOW, False
+    return None

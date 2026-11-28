@@ -64,6 +64,12 @@ def _recommended(a):
         return "Auto-restricted - review and unblock if wrong"
     if a["alert_type"] == "AUTH_FAILURE":
         return "Investigate; restrict IP if it is an attack"
+    if a["alert_type"] == "INCIDENT_TRIAGE":
+        if a["severity"] == "Critical":
+            return "Likely real threat - investigate now (no IP to auto-block)"
+        if a["severity"] == "Low":
+            return "Probably expected activity - review when time allows"
+        return "Model unsure - analyst to confirm real threat or false alarm"
     return "Escalate to analyst for review"
 
 
@@ -91,6 +97,35 @@ def ingest():
             rejected.append({"index": i, "error": str(exc)})
     return jsonify({"ok": not rejected, "accepted": accepted, "rejected": rejected}), (200 if accepted else 400)
 
+# ---------------------------------------------------------------------------
+# Incident triage (GUIDE-trained supervised model)
+# ---------------------------------------------------------------------------
+@api.get("/triage/info")
+def triage_info():
+    if engine.triage is None:
+        return jsonify({"ready": False, "message": "No triage model loaded. Run: python train_triage.py"}), 200
+    return jsonify({"ready": True, "enabled": config.TRIAGE_ENABLED, "classes": engine.triage["classes"],
+                    "high_confidence_threshold": config.TRIAGE_HIGH_CONFIDENCE,
+                    "since_start": dict(engine.triage_counts), "metrics": engine.triage["metrics"]})
+
+
+@api.post("/triage/predict")
+def triage_predict():
+    """Dry run: classify one GUIDE-style alert. Writes nothing."""
+    if engine.triage is None:
+        return jsonify({"ok": False, "error": "No triage model loaded. Run: python train_triage.py"}), 503
+    body = request.get_json(force=True, silent=True)
+    body = body.get("alert", body) if isinstance(body, dict) else None
+    if not body:
+        return jsonify({"ok": False, "error": "send a JSON object of GUIDE fields (Category, EntityType, ...)"}), 400
+    from detection.severity import classify_triage
+    from detection import triage_model
+    pred = triage_model.predict(engine.triage, body)
+    out = classify_triage(pred["grade"], pred["probabilities"])
+    return jsonify({"ok": True, "predicted_grade": pred["grade"], "confidence": round(pred["confidence"], 4),
+                    "probabilities": {k: round(v, 4) for k, v in pred["probabilities"].items()},
+                    "would_raise_alert": out is not None,
+                    "severity": out[0] if out else None, "high_confidence": bool(out and out[1])})
 
 # ---------------------------------------------------------------------------
 # Dashboard
@@ -139,6 +174,7 @@ def summary():
         "priority_alerts": [{"alert_id": a["alert_id"], "alert_type": a["alert_type"], "severity": a["severity"],
                              "description": _finding(a), "updated_at": a["updated_at"]} for a in priority],
         "engine": {"monitor_running": engine.monitor_running, "model_ready": engine.model is not None,
+                   "triage_ready": engine.triage is not None, "triage_enabled": config.TRIAGE_ENABLED,
                    "ml_enabled": config.ML_ENABLED, "simulator_running": simulator.running,
                    "silenced": sorted(simulator.silenced)},
     })

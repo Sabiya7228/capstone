@@ -36,6 +36,13 @@ ML_PERSISTENCE_COUNT = 5                   # same source flagged this many times
 ML_BURST_WINDOW_SECONDS = 30               # window for the "connections per source" feature
 
 # ---------------------------------------------------------------------------
+# Problem 4: Incident triage (supervised model trained on the GUIDE dataset)
+# ---------------------------------------------------------------------------
+TRIAGE_ENABLED = True
+TRIAGE_HIGH_CONFIDENCE = 0.80              # TruePositive probability at/above this = Critical
+TRIAGE_MIN_TP_PROBABILITY = 0.30           # below this, a "not a threat" verdict is trusted
+
+# ---------------------------------------------------------------------------
 # Severity
 # ---------------------------------------------------------------------------
 SEVERITY_CRITICAL = "Critical"
@@ -77,6 +84,7 @@ EDITABLE = {
     "IP_BLOCK_DURATION_HOURS": (int, 1, 720),
     "AUTO_RESPONSE_ENABLED": (bool, None, None),
     "ML_ENABLED": (bool, None, None),
+    "TRIAGE_ENABLED": (bool, None, None),
 }
 
 _SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
