@@ -97,11 +97,13 @@ def ingest():
             rejected.append({"index": i, "error": str(exc)})
     return jsonify({"ok": not rejected, "accepted": accepted, "rejected": rejected}), (200 if accepted else 400)
 
+
 # ---------------------------------------------------------------------------
 # Incident triage (GUIDE-trained supervised model)
 # ---------------------------------------------------------------------------
 @api.get("/triage/info")
 def triage_info():
+    """Model facts + held-out evaluation, so the dashboard / viva can show real numbers."""
     if engine.triage is None:
         return jsonify({"ready": False, "message": "No triage model loaded. Run: python train_triage.py"}), 200
     return jsonify({"ready": True, "enabled": config.TRIAGE_ENABLED, "classes": engine.triage["classes"],
@@ -111,7 +113,7 @@ def triage_info():
 
 @api.post("/triage/predict")
 def triage_predict():
-    """Dry run: classify one GUIDE-style alert. Writes nothing."""
+    """Dry run: classify one GUIDE-style alert. Writes nothing (no event, no alert)."""
     if engine.triage is None:
         return jsonify({"ok": False, "error": "No triage model loaded. Run: python train_triage.py"}), 503
     body = request.get_json(force=True, silent=True)
@@ -127,6 +129,7 @@ def triage_predict():
                     "would_raise_alert": out is not None,
                     "severity": out[0] if out else None, "high_confidence": bool(out and out[1])})
 
+
 # ---------------------------------------------------------------------------
 # Dashboard
 # ---------------------------------------------------------------------------
@@ -138,6 +141,13 @@ def summary():
         events_count = conn.execute("SELECT COUNT(*) n FROM events").fetchone()["n"]
         auto_blocks = conn.execute("SELECT COUNT(*) n FROM response_log WHERE action='BLOCK_IP' AND actor='SYSTEM'").fetchone()["n"]
         active_blocks = conn.execute("SELECT COUNT(*) n FROM blocked_ips WHERE active=1").fetchone()["n"]
+        # automated actions (blocked, or routed to an analyst) grouped by the severity of the alert behind them
+        resp_sev = {"critical": 0, "moderate": 0, "low": 0}
+        for r in conn.execute(
+                "SELECT a.severity sev, COUNT(*) n FROM response_log r JOIN alerts a ON a.alert_id = r.alert_id "
+                "WHERE r.actor = 'SYSTEM' AND r.action IN ('BLOCK_IP', 'NOTIFY_ONLY') GROUP BY a.severity"):
+            if r["sev"].lower() in resp_sev:
+                resp_sev[r["sev"].lower()] = r["n"]
         sources = _rows(conn, "SELECT source_id FROM sources ORDER BY source_id")
         health = []
         for s in sources:
@@ -168,7 +178,14 @@ def summary():
 
     return jsonify({
         "active_alerts": len(open_alerts), "critical_events": dist["critical"],
-        "automated_responses": auto_blocks, "active_blocks": active_blocks,
+        "automated_responses": auto_blocks, "active_blocks": active_blocks, "response_by_severity": resp_sev,
+        "policy": {"auto_response": config.AUTO_RESPONSE_ENABLED, "block_hours": config.IP_BLOCK_DURATION_HOURS,
+                   "failed_login_threshold": config.FAILED_LOGIN_THRESHOLD,
+                   "failed_login_window": config.FAILED_LOGIN_WINDOW_SECONDS,
+                   "critical_failed_logins": int(config.FAILED_LOGIN_THRESHOLD * config.CRITICAL_ESCALATION_MULTIPLIER),
+                   "log_delay_seconds": config.LOG_DELAY_THRESHOLD_SECONDS,
+                   "triage_high_confidence_pct": int(round(config.TRIAGE_HIGH_CONFIDENCE * 100)),
+                   "allowlist": list(config.ALLOWLIST_IPS)},
         "events_processed": events_count, "severity_distribution": dist,
         "chart": buckets, "health": health, "delayed_sources": delayed,
         "priority_alerts": [{"alert_id": a["alert_id"], "alert_type": a["alert_type"], "severity": a["severity"],

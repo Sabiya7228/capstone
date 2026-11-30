@@ -57,6 +57,63 @@ async function api(url, method = 'GET', body) {
   return data;
 }
 
+
+// ------------------------------------------------------- "how automated response works" panel
+let howKey = '';
+function renderHowPanel(d) {
+  const p = d.policy, rs = d.response_by_severity || { critical: 0, moderate: 0, low: 0 }, en = d.engine;
+  const key = JSON.stringify([p, rs, en.model_ready, en.triage_ready, en.ml_enabled, en.triage_enabled]);
+  if (key === howKey) return;
+  howKey = key;
+  const mins = (sec) => (sec >= 120 ? `${Math.round(sec / 60)} min` : `${sec} s`);
+  const status = (ready, on) => (!ready ? '<span class="pill moderate">model not loaded</span>'
+    : on ? '<span class="pill low">active</span>' : '<span class="pill moderate">switched off</span>');
+  const criticalAction = p.auto_response
+    ? `<b>Blocks the source IP for ${p.block_hours} h automatically</b> and alerts the analyst. Only when the alert has a source IP that is not on the allowlist.`
+    : '<b>Auto-response is OFF:</b> no block. The analyst is alerted and decides.';
+  $('howCard').innerHTML = `
+    <div class="how-title"><div><h3>How Automated Response Works</h3>
+      <div class="sub">Every event is judged the moment it arrives. Only high-confidence Critical findings are acted on automatically; everything else goes to a human.</div></div>
+      <span class="pill ${p.auto_response ? 'low' : 'moderate'}">Auto-response ${p.auto_response ? 'ON' : 'OFF'}</span></div>
+
+    <div class="how-step">1 · Input: what the platform takes in <span style="text-transform:none;letter-spacing:0;font-weight:500">(one JSON event at a time via /api/ingest, from the simulator, an agent or any tool)</span></div>
+    <div class="how-grid">
+      <div class="how-box"><b>Firewall / network events</b>source IP, destination IP, port, protocol, bytes sent</div>
+      <div class="how-box"><b>Login attempts</b>success or failed, username, source IP</div>
+      <div class="how-box"><b>Security alerts (GUIDE format)</b>category, entity type, detector, MITRE techniques, time and more</div>
+      <div class="how-box"><b>Log heartbeats</b>when each log source last reported</div>
+    </div>
+
+    <div class="how-step">2 · Detection: how each event is judged</div>
+    <div class="how-grid">
+      <div class="how-box"><b>Failed-login rule</b>${p.failed_login_threshold}+ failed logins from one IP within ${mins(p.failed_login_window)}<br><span class="pill info">rule</span></div>
+      <div class="how-box"><b>Network anomaly model</b>Isolation Forest flags traffic that is unusual compared with normal<br>${status(en.model_ready, en.ml_enabled)}</div>
+      <div class="how-box"><b>Alert triage model</b>Trained on the GUIDE dataset: is this alert a real threat, expected activity or a false alarm?<br>${status(en.triage_ready, en.triage_enabled)}</div>
+      <div class="how-box"><b>Log-delay rule</b>A log source silent for more than ${mins(p.log_delay_seconds)}<br><span class="pill info">rule</span></div>
+    </div>
+
+    <div class="how-step">3 · Severity, and what the system does about it</div>
+    <div class="sev-grid">
+      <div class="sev-h">Severity</div><div class="sev-h">When it is assigned</div><div class="sev-h">What the system does</div><div class="sev-h" style="text-align:center">Actions so far</div>
+
+      <div><span class="pill critical">Critical</span></div>
+      <div>${p.critical_failed_logins}+ failed logins from one IP &middot; strong or repeated network anomaly &middot; triage model at least ${p.triage_high_confidence_pct}% sure it is a real threat</div>
+      <div>${criticalAction}</div>
+      <div class="sev-n">${rs.critical}</div>
+
+      <div><span class="pill moderate">Moderate</span></div>
+      <div>${p.failed_login_threshold}&ndash;${Math.max(p.critical_failed_logins - 1, p.failed_login_threshold)} failed logins &middot; weaker network anomaly &middot; triage model unsure &middot; a log source gone silent</div>
+      <div><b>No block.</b> Sent to the analyst to review. It can escalate to Critical if the evidence keeps growing (except log delay, which is a monitoring gap, not an attack).</div>
+      <div class="sev-n">${rs.moderate}</div>
+
+      <div><span class="pill low">Low</span></div>
+      <div>Triage model says it is a real detection but expected, harmless activity (BenignPositive)</div>
+      <div><b>No block, no urgency.</b> Logged for review when there is time.</div>
+      <div class="sev-n">${rs.low}</div>
+    </div>
+    <div class="how-note">If the triage model says <b>FalsePositive</b> no alert is raised at all (the event is still stored). <b>Never auto-blocked:</b> allowlisted IPs (${p.allowlist.map(esc).join(', ')}), and alerts with no source IP such as triage and log-delay alerts. Every action is recorded in the audit trail. "Actions so far" counts blocks plus alerts sent to an analyst.</div>`;
+}
+
 // ---------------------------------------------------------------- dashboard
 async function loadDashboard() {
   let d;
@@ -79,6 +136,13 @@ async function loadDashboard() {
   $('kpiCriticalNote').textContent = d.critical_events ? 'Review auto-responses' : 'None';
   $('kpiResponses').textContent = d.automated_responses;
   $('kpiResponsesNote').textContent = `${d.active_blocks} IP(s) currently restricted`;
+  renderHowPanel(d);
+  const rs = d.response_by_severity || { critical: 0, moderate: 0, low: 0 };
+  $('kpiResponsesSev').innerHTML =
+    `<span class="sevlabel">Actions by alert severity</span>` +
+    `<span class="pill critical">Critical ${rs.critical}</span>` +
+    `<span class="pill moderate">Moderate ${rs.moderate}</span>` +
+    `<span class="pill low">Low ${rs.low}</span>`;
 
   // top bar + sidebar status
   const engineOk = d.engine.monitor_running && d.engine.model_ready;
