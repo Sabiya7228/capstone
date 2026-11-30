@@ -15,9 +15,8 @@ import config
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.path.join(ROOT, "model", "triage_model.joblib")
 METRICS_PATH = os.path.join(ROOT, "model", "triage_metrics.json")
-DEFAULT_TRAIN_CSV = os.path.join(ROOT, "data", "guide_train_sample.csv")
-DEFAULT_TEST_CSV = os.path.join(ROOT, "data", "guide_test_sample.csv")
-
+DEFAULT_TRAIN_CSV = os.path.join(ROOT, "data", "guide_train_large.csv")
+DEFAULT_TEST_CSV = os.path.join(ROOT, "data", "guide_test_large.csv")
 LABEL_COL = "IncidentGrade"
 LOW_CARD = ["Category", "EntityType", "EvidenceRole", "SuspicionLevel", "LastVerdict", "OSFamily",
             "OSVersion", "CountryCode", "AntispamDirection", "ResourceType", "Roles"]
