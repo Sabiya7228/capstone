@@ -8,7 +8,6 @@ The real-time heart of the system. Everything that happens is event-driven:
       -> checked at once:
            failed login      -> rule: N failures from one IP in the window?
            network event     -> ML:   does the Isolation Forest find it unusual?
-           security alert    -> ML:   does the GUIDE-trained triage model call it a real threat?
       -> alert raised (or an existing incident updated / escalated)
       -> severity assigned -> automated response if Critical + high-confidence
       -> response recorded in the audit trail
@@ -34,14 +33,13 @@ from db.database import (
     get_connection, insert_event, insert_alert, insert_response, update_alert_status,
     is_ip_blocked, now_iso, clear_all,
 )
-from detection import rules, triage_model
+from detection import rules
 from detection.ml_detector import load_or_train, score_event
-from detection.severity import RANK, classify_network, classify_auth, classify_log_delay, classify_triage
+from detection.severity import RANK, classify_network, classify_auth, classify_log_delay
 from response.ip_blocker import apply_response, expire_old_blocks
 
-VALID_TYPES = {"network_connection", "login_attempt", "heartbeat", "security_alert"}
-DEFAULT_SOURCE_TYPE = {"network_connection": "firewall", "login_attempt": "auth_server", "heartbeat": "agent",
-                       "security_alert": "security_tool"}
+VALID_TYPES = {"network_connection", "login_attempt", "heartbeat"}
+DEFAULT_SOURCE_TYPE = {"network_connection": "firewall", "login_attempt": "auth_server", "heartbeat": "agent"}
 
 
 def fmt_duration(seconds):
@@ -82,11 +80,6 @@ def normalize_event(raw):
         except (TypeError, ValueError):
             raise ValueError(f"{name} must be a number")
 
-    alert = raw.get("alert")
-    if etype == "security_alert" and (not isinstance(alert, dict) or not alert):
-        raise ValueError("security_alert events need an 'alert' object with GUIDE-style fields "
-                         "(Category, EntityType, EvidenceRole, ...)")
-
     status = raw.get("login_status")
     if etype == "login_attempt" and status not in ("success", "failed"):
         raise ValueError("login_status must be 'success' or 'failed' for login_attempt events")
@@ -101,7 +94,6 @@ def normalize_event(raw):
         "username": (str(raw["username"])[:64] if raw.get("username") else None),
         "raw_json": None,
         "_source_type": raw.get("source_type") or DEFAULT_SOURCE_TYPE[etype],
-        "_alert": alert if etype == "security_alert" else None,
     }
 
 
@@ -109,8 +101,6 @@ class Engine:
     def __init__(self):
         self.lock = threading.RLock()
         self.model = None
-        self.triage = None            # GUIDE-trained triage model (None = unavailable)
-        self.triage_counts = {"TruePositive": 0, "BenignPositive": 0, "FalsePositive": 0}
         self._stop = threading.Event()
         self._thread = None
         self.started_at = None
@@ -122,8 +112,6 @@ class Engine:
             return
         if self.model is None:
             self.model = load_or_train()
-        if self.triage is None:
-            self.triage = triage_model.load_or_train()
         self._stop.clear()
         self.started_at = datetime.now()
         self._thread = threading.Thread(target=self._monitor_loop, name="soc-monitor", daemon=True)
@@ -147,13 +135,11 @@ class Engine:
         with self.lock:
             clear_all()
             self.events_ingested = 0
-            self.triage_counts = {k: 0 for k in self.triage_counts}
 
     # ------------------------------------------------------------------ ingestion
     def ingest(self, raw):
         e = normalize_event(raw)
         source_type = e.pop("_source_type")
-        guide_alert = e.pop("_alert")
         with self.lock, get_connection() as conn:
             conn.execute(
                 "INSERT OR IGNORE INTO sources (source_id, source_type, description, first_seen) VALUES (?,?,?,?)",
@@ -166,8 +152,6 @@ class Engine:
                 self._auth_check(conn, e, ts)
             elif e["event_type"] == "network_connection" and e["src_ip"] and config.ML_ENABLED and self.model is not None:
                 self._network_check(conn, e, ts)
-            elif e["event_type"] == "security_alert" and config.TRIAGE_ENABLED and self.triage is not None:
-                self._triage_check(conn, event_id, e, guide_alert, ts)
         return event_id
 
     # ------------------------------------------------------------------ detection
@@ -204,36 +188,6 @@ class Engine:
             detail={"event": {k: e[k] for k in ("src_ip", "dst_ip", "port", "protocol", "bytes_transferred")},
                     "anomaly_score": round(score, 4), "burst": row["n"], "distinct_ports": row["d"]},
         )
-
-    def _triage_check(self, conn, event_id, e, guide_alert, ts):
-        """Classify one incoming security alert as TruePositive / BenignPositive / FalsePositive."""
-        pred = triage_model.predict(self.triage, guide_alert)
-        grade, probs = pred["grade"], pred["probabilities"]
-        outcome = classify_triage(grade, probs)
-        stored = {"alert": guide_alert, "triage": {"grade": grade, "confidence": round(pred["confidence"], 4),
-                                                   "probabilities": {k: round(v, 4) for k, v in probs.items()},
-                                                   "alert_raised": outcome is not None}}
-        conn.execute("UPDATE events SET raw_json = ? WHERE event_id = ?", (json.dumps(stored, default=str), event_id))
-        self.triage_counts[grade] += 1
-        if outcome is None:                       # model says false alarm: keep the event, raise nothing
-            return None
-        severity, hc = outcome
-        ctx = ", ".join(f"{k}={guide_alert[k]}" for k in triage_model.DESCRIBE_FIELDS if guide_alert.get(k))
-        uncertain = grade != "TruePositive"
-        desc = (f"Triage model: {'uncertain - ' if uncertain else ''}{grade} ({pred['confidence']:.0%} confidence; "
-                f"P(real threat) {probs.get('TruePositive', 0):.0%}) - {ctx or 'alert from ' + e['source_id']}")
-        alert = {"alert_type": "INCIDENT_TRIAGE", "severity": severity, "detection_method": "ML",
-                 "src_ip": None, "source_id": e["source_id"], "description": desc,
-                 "detail_json": json.dumps({"predicted_grade": grade, "confidence": round(pred["confidence"], 4),
-                                            "probabilities": {k: round(v, 4) for k, v in probs.items()},
-                                            "category": guide_alert.get("Category"),
-                                            "entity_type": guide_alert.get("EntityType"),
-                                            "mitre": guide_alert.get("MitreTechniques"), "event_id": event_id}),
-                 "created_at": now_iso(ts), "updated_at": now_iso(ts), "occurrences": 1,
-                 "high_confidence": int(hc), "status": "OPEN"}
-        alert_id = insert_alert(conn, alert)
-        apply_response(conn, alert, alert_id)     # no IP -> recorded as NOTIFY_ONLY for an analyst
-        return alert_id
 
     def check_log_delays(self):
         """Problem 2: runs on the background clock, compares each source's last event to NOW."""

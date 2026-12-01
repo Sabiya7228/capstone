@@ -1,0 +1,3 @@
+protocol,src_ip,dst_ip,dst_port,encrypted,tls_version,cipher_suite,cleartext_auth,packets,bytes,duration
+SMTP,192.0.2.10,198.51.100.20,25,false,,,true,12,1200,4
+IMAP,192.0.2.11,198.51.100.20,993,true,TLS 1.3,TLS_AES_128_GCM_SHA256,false,20,4500,8

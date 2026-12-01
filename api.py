@@ -5,10 +5,9 @@ REST API used by the dashboard (templates/index.html + static/js/app.js) and by
 any external log source (POST /api/ingest). Every number the dashboard shows is
 read from the live database - nothing here is mock data.
 
-Scope: SOC only - Dashboard, Security Events, Alerts, Log Health, Authentication,
-Response Console, Reports and Configuration. There is NO email-security backend here:
-the Email Security / PCAP / Certificates screens are UI layout only and belong to a
-teammate's separate module.
+Scope: Dashboard, Security Events, Alerts, Log Health, Authentication, Response
+Console, Reports and Configuration are fully backed. The Email Security / PCAP /
+Certificates screens are the mentor's static mockup (outside the approved spec).
 """
 
 import csv
@@ -64,12 +63,6 @@ def _recommended(a):
         return "Auto-restricted - review and unblock if wrong"
     if a["alert_type"] == "AUTH_FAILURE":
         return "Investigate; restrict IP if it is an attack"
-    if a["alert_type"] == "INCIDENT_TRIAGE":
-        if a["severity"] == "Critical":
-            return "Likely real threat - investigate now (no IP to auto-block)"
-        if a["severity"] == "Low":
-            return "Probably expected activity - review when time allows"
-        return "Model unsure - analyst to confirm real threat or false alarm"
     return "Escalate to analyst for review"
 
 
@@ -99,38 +92,6 @@ def ingest():
 
 
 # ---------------------------------------------------------------------------
-# Incident triage (GUIDE-trained supervised model)
-# ---------------------------------------------------------------------------
-@api.get("/triage/info")
-def triage_info():
-    """Model facts + held-out evaluation, so the dashboard / viva can show real numbers."""
-    if engine.triage is None:
-        return jsonify({"ready": False, "message": "No triage model loaded. Run: python train_triage.py"}), 200
-    return jsonify({"ready": True, "enabled": config.TRIAGE_ENABLED, "classes": engine.triage["classes"],
-                    "high_confidence_threshold": config.TRIAGE_HIGH_CONFIDENCE,
-                    "since_start": dict(engine.triage_counts), "metrics": engine.triage["metrics"]})
-
-
-@api.post("/triage/predict")
-def triage_predict():
-    """Dry run: classify one GUIDE-style alert. Writes nothing (no event, no alert)."""
-    if engine.triage is None:
-        return jsonify({"ok": False, "error": "No triage model loaded. Run: python train_triage.py"}), 503
-    body = request.get_json(force=True, silent=True)
-    body = body.get("alert", body) if isinstance(body, dict) else None
-    if not body:
-        return jsonify({"ok": False, "error": "send a JSON object of GUIDE fields (Category, EntityType, ...)"}), 400
-    from detection.severity import classify_triage
-    from detection import triage_model
-    pred = triage_model.predict(engine.triage, body)
-    out = classify_triage(pred["grade"], pred["probabilities"])
-    return jsonify({"ok": True, "predicted_grade": pred["grade"], "confidence": round(pred["confidence"], 4),
-                    "probabilities": {k: round(v, 4) for k, v in pred["probabilities"].items()},
-                    "would_raise_alert": out is not None,
-                    "severity": out[0] if out else None, "high_confidence": bool(out and out[1])})
-
-
-# ---------------------------------------------------------------------------
 # Dashboard
 # ---------------------------------------------------------------------------
 @api.get("/summary")
@@ -141,13 +102,6 @@ def summary():
         events_count = conn.execute("SELECT COUNT(*) n FROM events").fetchone()["n"]
         auto_blocks = conn.execute("SELECT COUNT(*) n FROM response_log WHERE action='BLOCK_IP' AND actor='SYSTEM'").fetchone()["n"]
         active_blocks = conn.execute("SELECT COUNT(*) n FROM blocked_ips WHERE active=1").fetchone()["n"]
-        # automated actions (blocked, or routed to an analyst) grouped by the severity of the alert behind them
-        resp_sev = {"critical": 0, "moderate": 0, "low": 0}
-        for r in conn.execute(
-                "SELECT a.severity sev, COUNT(*) n FROM response_log r JOIN alerts a ON a.alert_id = r.alert_id "
-                "WHERE r.actor = 'SYSTEM' AND r.action IN ('BLOCK_IP', 'NOTIFY_ONLY') GROUP BY a.severity"):
-            if r["sev"].lower() in resp_sev:
-                resp_sev[r["sev"].lower()] = r["n"]
         sources = _rows(conn, "SELECT source_id FROM sources ORDER BY source_id")
         health = []
         for s in sources:
@@ -178,20 +132,12 @@ def summary():
 
     return jsonify({
         "active_alerts": len(open_alerts), "critical_events": dist["critical"],
-        "automated_responses": auto_blocks, "active_blocks": active_blocks, "response_by_severity": resp_sev,
-        "policy": {"auto_response": config.AUTO_RESPONSE_ENABLED, "block_hours": config.IP_BLOCK_DURATION_HOURS,
-                   "failed_login_threshold": config.FAILED_LOGIN_THRESHOLD,
-                   "failed_login_window": config.FAILED_LOGIN_WINDOW_SECONDS,
-                   "critical_failed_logins": int(config.FAILED_LOGIN_THRESHOLD * config.CRITICAL_ESCALATION_MULTIPLIER),
-                   "log_delay_seconds": config.LOG_DELAY_THRESHOLD_SECONDS,
-                   "triage_high_confidence_pct": int(round(config.TRIAGE_HIGH_CONFIDENCE * 100)),
-                   "allowlist": list(config.ALLOWLIST_IPS)},
+        "automated_responses": auto_blocks, "active_blocks": active_blocks,
         "events_processed": events_count, "severity_distribution": dist,
         "chart": buckets, "health": health, "delayed_sources": delayed,
         "priority_alerts": [{"alert_id": a["alert_id"], "alert_type": a["alert_type"], "severity": a["severity"],
                              "description": _finding(a), "updated_at": a["updated_at"]} for a in priority],
         "engine": {"monitor_running": engine.monitor_running, "model_ready": engine.model is not None,
-                   "triage_ready": engine.triage is not None, "triage_enabled": config.TRIAGE_ENABLED,
                    "ml_enabled": config.ML_ENABLED, "simulator_running": simulator.running,
                    "silenced": sorted(simulator.silenced)},
     })
@@ -512,12 +458,15 @@ def report_soc_html():
             "<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in row) + "</tr>" for row in body) + "</table>"
 
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>SOC Report</title><style>
-body{{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:30px auto;padding:0 20px;color:#172033}}
-h1{{margin-bottom:2px}}h2{{margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px;font-size:17px}}
-.meta{{color:#667085;font-size:13px}}table{{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}}
-th,td{{border:1px solid #e5e9f0;padding:6px 8px;text-align:left;vertical-align:top}}th{{background:#f4f6fa}}
-.kpis{{display:flex;gap:12px;margin-top:14px}}.kpi{{flex:1;border:1px solid #e5e9f0;border-radius:8px;padding:10px}}
-.kpi b{{font-size:22px;display:block}}button{{margin-top:14px;padding:8px 14px}}@media print{{button{{display:none}}}}
+body{{font-family:"Plus Jakarta Sans",Segoe UI,Arial,sans-serif;max-width:920px;margin:32px auto;padding:0 22px;color:#30232D;background:#FFFFFF}}
+h1{{margin-bottom:2px;font-size:26px;letter-spacing:-.02em;color:#30232D}}
+h2{{margin-top:30px;border-bottom:1px solid #EADCE5;padding-bottom:6px;font-size:16px;color:#87516F}}
+.meta{{color:#867580;font-size:13px}}table{{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}}
+th,td{{border:1px solid #EADCE5;padding:7px 9px;text-align:left;vertical-align:top}}th{{background:#F8F2F5;color:#5E4558}}
+.kpis{{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}}.kpi{{flex:1;min-width:120px;border:1px solid #EADCE5;border-top:3px solid #B65F86;border-radius:10px;padding:10px 12px;color:#867580;font-size:12px}}
+.kpi b{{font-size:22px;display:block;color:#30232D}}
+button{{margin-top:14px;padding:9px 16px;border:0;border-radius:9px;background:#B65F86;color:#fff;font-weight:600;cursor:pointer}}
+button:hover{{background:#93466C}}@media print{{button{{display:none}}}}
 </style></head><body><h1>Executive SOC Report</h1>
 <div class="meta">AI-Assisted SOC Monitoring and Automated Threat Response System &middot; generated {escape(now.strftime('%d %b %Y, %H:%M:%S'))}</div>
 <button onclick="window.print()">Print / Save as PDF</button>
