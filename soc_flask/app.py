@@ -66,6 +66,10 @@ if __name__ == "__main__":
         os.environ["SOC_API_KEY"] = a.key
     if a.lan:
         os.environ["SOC_LAN_MODE"] = "1"
+        import config
+        # Demo safety: in LAN mode nothing is ever blocked automatically. (You can still turn it on
+        # yourself in Configuration on the SOC computer; it is switched off again at the next --lan start.)
+        config.update_settings({"AUTO_RESPONSE_ENABLED": False}, persist=False)
     print("SOC engine running.")
     print(f"  This computer:  http://127.0.0.1:{a.port}")
     if a.lan:
@@ -73,4 +77,5 @@ if __name__ == "__main__":
             print(f"  Other computers: http://{ip}:{a.port}   (read-only dashboard)")
         print("  Event key:      " + (a.key if a.key else "NONE - anyone on this network can send events. Use --key SECRET"))
         print("  If Windows asks about the firewall, allow PRIVATE networks.")
+        print("  Auto-response:  OFF (no automatic blocking in LAN mode)")
     app.run(host="0.0.0.0" if a.lan else "127.0.0.1", port=a.port, debug=False, threaded=True)
