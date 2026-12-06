@@ -12,7 +12,9 @@ teammate's separate module.
 """
 
 import csv
+import hmac
 import io
+import os
 from datetime import datetime, timedelta
 from html import escape
 
@@ -75,6 +77,34 @@ def _recommended(a):
 
 def _active_filter():
     return "status NOT IN ('FALSE_POSITIVE')"
+
+
+# ---------------------------------------------------------------------------
+# Network protection (only active when the server is started with --lan / --key)
+# ---------------------------------------------------------------------------
+def _is_local_client():
+    ip = request.remote_addr or ""
+    return ip in ("127.0.0.1", "::1") or ip.startswith("::ffff:127.")
+
+
+@api.before_request
+def _lan_guard():
+    """Requests from the SOC computer itself are always trusted. Requests from OTHER computers:
+    - /api/ingest needs the shared key (X-API-Key header) when one is configured (--key),
+    - in LAN mode (--lan) everything else is read-only (GET), so a visitor on the network can
+      watch the dashboard but cannot reset data, change settings, unblock IPs or run the simulator.
+    With no --lan and no --key (the default) this does nothing, so the project behaves as before."""
+    if _is_local_client():
+        return None
+    if request.path == "/api/ingest":
+        key = os.environ.get("SOC_API_KEY", "")
+        if key and not hmac.compare_digest(request.headers.get("X-API-Key", ""), key):
+            return jsonify({"ok": False, "error": "missing or wrong X-API-Key header"}), 401
+        return None
+    if os.environ.get("SOC_LAN_MODE") == "1" and request.method not in ("GET", "HEAD", "OPTIONS") \
+            and request.path != "/api/triage/predict":
+        return jsonify({"ok": False, "error": "read-only from other computers: change things on the SOC computer"}), 403
+    return None
 
 
 # ---------------------------------------------------------------------------

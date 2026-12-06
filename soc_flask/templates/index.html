@@ -67,6 +67,7 @@ a.btn{text-decoration:none;display:inline-block}.btn:disabled{opacity:.5;cursor:
     <button onclick="go('response',this)"><i>↯</i><span>Response Console</span></button>
     <button onclick="go('reports',this)"><i>◫</i><span>Reports</span></button>
     <button onclick="go('settings',this)"><i>⚙</i><span>Configuration</span></button>
+    <button onclick="go('how',this)"><i>ⓘ</i><span>How it works</span></button>
   </nav>
   <div class="side-status">System status<br><strong id="sideStatus">● Starting…</strong></div>
 </aside>
@@ -84,7 +85,6 @@ a.btn{text-decoration:none;display:inline-block}.btn:disabled{opacity:.5;cursor:
 <div class="card"><span class="kpi-icon">✉</span><div class="sub">Email Risk Findings</div><div class="metric">—</div><div class="metric-note">Not part of the SOC backend<br><span class="scope-note">teammate's module</span></div></div>
 <div class="card"><span class="kpi-icon">↯</span><div class="sub">Automated Responses</div><div class="metric" id="kpiResponses">—</div><div class="metric-note good" id="kpiResponsesNote"></div><div class="sevrow" id="kpiResponsesSev" title="Automated actions (blocked or sent to an analyst) by alert severity"></div></div>
 </div>
-<div class="card" id="howCard" style="margin-top:14px"></div>
 <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3>Live Traffic Simulator <span class="pill live-off" id="simPill">stopped</span></h3><div class="sub">Stands in for a real network until real log sources are connected (see README). Start it, fire an attack, and watch every screen react on its own. Presets assume the default thresholds.</div></div><button class="btn success" id="simToggle">Start live traffic</button></div>
 <div class="simbar"><button class="btn small" data-attack="portscan">Port scan</button><button class="btn small" data-attack="exfil">Data exfiltration</button><button class="btn small" data-attack="bruteforce_moderate">Brute force (12 fails)</button><button class="btn small" data-attack="bruteforce_severe">Brute force (25 fails)</button><button class="btn small" data-attack="mistyped">Mistyped password (no alert)</button><button class="btn small" id="silenceBtn">Silence firewall-02</button></div></div>
 <div class="grid2" style="margin-top:14px">
@@ -166,6 +166,8 @@ a.btn{text-decoration:none;display:inline-block}.btn:disabled{opacity:.5;cursor:
 <div class="card tablecard"><h3>About these reports</h3><p class="sub">Reports are generated on demand from the live database, so they always reflect the current state. No stored report history.</p></div></div>
 
 <!-- SETTINGS -->
+<div class="screen" id="how"><div class="head"><div><h1>How It Works</h1><p>What the platform takes in, how each event is judged, and what it does about it</p></div></div>
+<div class="card" id="howCard"></div></div>
 <div class="screen" id="settings"><div class="head"><div><h1>Configuration</h1><p>Detection thresholds, monitoring policies and response controls</p></div><button class="btn primary" id="saveConfigBtn">Save Changes</button></div>
 <div class="grid2"><div class="card"><h3>SOC Detection Rules</h3><div class="settings">
 <div class="setting"><span>Log delay threshold (seconds)</span><input class="cfg" id="cfgDelay" type="number" min="5"></div>
