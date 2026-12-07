@@ -180,7 +180,7 @@ class Engine:
         self._raise(
             conn, alert_type="AUTH_FAILURE", src_ip=ip, source_id=e["source_id"], method="RULE", ts=ts,
             classify=lambda occ: (severity, hc), occurrences=n,
-            description=(f"{n} failed login attempts from {ip} within "
+            description=(f"{n} failed login attempts from {ip} on {e['source_id']} (user tried: {e['username'] or 'unknown'}) within "
                          f"{fmt_duration(config.FAILED_LOGIN_WINDOW_SECONDS)} (threshold {config.FAILED_LOGIN_THRESHOLD})"),
             detail={"src_ip": ip, "failed_count": n, "window_seconds": config.FAILED_LOGIN_WINDOW_SECONDS,
                     "threshold": config.FAILED_LOGIN_THRESHOLD, "username": e["username"]},
@@ -198,7 +198,7 @@ class Engine:
         self._raise(
             conn, alert_type="NETWORK_THREAT", src_ip=e["src_ip"], source_id=e["source_id"], method="ML", ts=ts,
             classify=lambda occ: classify_network(score, occ), occurrences=None,
-            description=(f"Suspicious network behaviour from {e['src_ip']} to {e['dst_ip']}:{e['port']} "
+            description=(f"Suspicious network behaviour from {e['src_ip']} to {e['dst_ip']}:{e['port']} on {e['source_id']} "
                          f"({e['bytes_transferred']} bytes; {row['n']} connections, {row['d']} different ports "
                          f"in {config.ML_BURST_WINDOW_SECONDS}s; anomaly score {score:.3f})"),
             detail={"event": {k: e[k] for k in ("src_ip", "dst_ip", "port", "protocol", "bytes_transferred")},

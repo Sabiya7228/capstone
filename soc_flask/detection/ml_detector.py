@@ -45,7 +45,13 @@ FEATURE_NAMES = ["uncommon_port", "log_bytes", "protocol", "burst_count", "disti
 
 
 def _is_private(ip):
-    return 1 if ip and (ip.startswith("192.168.") or ip.startswith("10.")) else 0
+    """1 for private LAN addresses: 10.x, 172.16-31.x, 192.168.x (the old check missed 172.16.0.0/12)."""
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip)
+    except (ValueError, TypeError):
+        return 0
+    return 1 if a.version == 4 and a.is_private and not a.is_loopback and not a.is_link_local else 0
 
 
 def feature_row(event, burst_count, distinct_ports):
