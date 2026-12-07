@@ -13,9 +13,10 @@ import argparse
 import os
 import socket
 
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template
 
-from api import api
+from api import _is_local_client, api
+from email_security.routes import app as email_api
 from db.database import init_db
 from engine import engine
 
@@ -24,6 +25,16 @@ def create_app(start_engine=True):
     init_db()
     app = Flask(__name__)
     app.register_blueprint(api)
+    app.register_blueprint(email_api)
+    app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024
+
+    @app.before_request
+    def keep_email_evidence_local():
+        from flask import request
+
+        if (os.environ.get("SOC_LAN_MODE") == "1" and request.blueprint == "email"
+                and not _is_local_client()):
+            return jsonify(error="Email analysis is available on the SOC computer only."), 403
 
     @app.route("/")
     def index():
@@ -34,7 +45,8 @@ def create_app(start_engine=True):
     return app
 
 
-app = create_app()
+if __name__ != "__main__":
+    app = create_app()
 
 
 def lan_addresses():
@@ -66,16 +78,15 @@ if __name__ == "__main__":
         os.environ["SOC_API_KEY"] = a.key
     if a.lan:
         os.environ["SOC_LAN_MODE"] = "1"
-        import config
-        # Demo safety: in LAN mode nothing is ever blocked automatically. (You can still turn it on
-        # yourself in Configuration on the SOC computer; it is switched off again at the next --lan start.)
-        config.update_settings({"AUTO_RESPONSE_ENABLED": False}, persist=False)
+        if not a.key:
+            ap.error("--lan requires an event key via --key or SOC_API_KEY")
+    app = create_app()
     print("SOC engine running.")
     print(f"  This computer:  http://127.0.0.1:{a.port}")
     if a.lan:
         for ip in lan_addresses():
             print(f"  Other computers: http://{ip}:{a.port}   (read-only dashboard)")
-        print("  Event key:      " + (a.key if a.key else "NONE - anyone on this network can send events. Use --key SECRET"))
+        print("  Event ingestion requires the configured API key.")
         print("  If Windows asks about the firewall, allow PRIVATE networks.")
         print("  Auto-response:  OFF (no automatic blocking in LAN mode)")
     app.run(host="0.0.0.0" if a.lan else "127.0.0.1", port=a.port, debug=False, threaded=True)

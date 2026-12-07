@@ -1,6 +1,6 @@
 # SOC project: hand-over note for merging
 
-Branch: `feature/live-lan-demo` (built on `feature/soc-capstone`). Python 3.14 on Windows 11. Flask + SQLite + scikit-learn.
+Branch: `feature/live-lan-demo`. The Unified build retains its original styling and local email module. Python 3.14 on Windows 11. Flask + SQLite + scikit-learn.
 
 ## What the SOC does
 
@@ -49,13 +49,12 @@ python app.py --lan --key YOURKEY    # LAN demo: other computers may view (read-
 
 - Event types for `POST /api/ingest`: `network_connection`, `login_attempt`, `heartbeat`, `security_alert`. Batches are accepted as `{"events": [...]}`.
 - When `SOC_API_KEY` is set (`--key`), `/api/ingest` from any computer other than the SOC itself needs the header `X-API-Key`.
-- In `--lan` mode, requests from other computers must be GET, except `/api/ingest` and `/api/triage/predict`. Everything else returns 403. Requests from the SOC computer itself are always allowed.
+- In `--lan` mode, requests from other computers must be GET, except keyed `/api/ingest`. Other remote writes and all remote email API requests return 403. Requests from the SOC computer itself are always allowed.
 - There is no login on the dashboard and no CORS configuration.
 
 ## Tests (all offline, use temporary databases)
 
 ```
-python tests\run_checks.py        # original project checks (32)
 python tests\check_lan.py         # LAN key and read-only guard (11)
 python tests\check_agent.py       # agent safety, retry, privacy (25)
 python tests\check_collector.py   # failed-logon and firewall collectors, demo-tool limits (42)
@@ -67,7 +66,7 @@ python tests\check_collector.py   # failed-logon and firewall collectors, demo-t
 |---|---|
 | Failed-login chain with real Windows event 4625 on Laptop 1; agent heartbeat to the SOC; install/uninstall dry runs; restore scripts | Two-laptop heartbeat over Wi-Fi; installed scheduled task at boot; a real port scan against the second laptop; the real `pfirewall.log` line format |
 
-## Merge notes
+## Unified integration notes
 
 - Likely conflicts: `templates/index.html`, `static/js/app.js`, `api.py`, `app.py`, `requirements.txt` (pandas was added).
 - Plain `python app.py` behaves as before; new protections only activate with `--lan` / `--key`.

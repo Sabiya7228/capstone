@@ -90,6 +90,14 @@ EDITABLE = {
 _SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
 
 
+def lan_mode():
+    return os.environ.get("SOC_LAN_MODE") == "1"
+
+
+def auto_response_active():
+    return AUTO_RESPONSE_ENABLED and not lan_mode()
+
+
 def current_settings():
     g = globals()
     return {name: g[name] for name in EDITABLE}

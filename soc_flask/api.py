@@ -5,10 +5,9 @@ REST API used by the dashboard (templates/index.html + static/js/app.js) and by
 any external log source (POST /api/ingest). Every number the dashboard shows is
 read from the live database - nothing here is mock data.
 
-Scope: SOC only - Dashboard, Security Events, Alerts, Log Health, Authentication,
-Response Console, Reports and Configuration. There is NO email-security backend here:
-the Email Security / PCAP / Certificates screens are UI layout only and belong to a
-teammate's separate module.
+Scope: Dashboard, Security Events, Alerts, Log Health, Authentication, Response
+Console, Reports and Configuration are fully backed. The Email Security / PCAP /
+Certificates screens are the mentor's static mockup (outside the approved spec).
 """
 
 import csv
@@ -98,11 +97,11 @@ def _lan_guard():
         return None
     if request.path == "/api/ingest":
         key = os.environ.get("SOC_API_KEY", "")
-        if key and not hmac.compare_digest(request.headers.get("X-API-Key", ""), key):
+        if (key or config.lan_mode()) and (not key or not hmac.compare_digest(
+                request.headers.get("X-API-Key", "").encode(), key.encode())):
             return jsonify({"ok": False, "error": "missing or wrong X-API-Key header"}), 401
         return None
-    if os.environ.get("SOC_LAN_MODE") == "1" and request.method not in ("GET", "HEAD", "OPTIONS") \
-            and request.path != "/api/triage/predict":
+    if config.lan_mode() and request.method not in ("GET", "HEAD", "OPTIONS"):
         return jsonify({"ok": False, "error": "read-only from other computers: change things on the SOC computer"}), 403
     return None
 
@@ -209,7 +208,7 @@ def summary():
     return jsonify({
         "active_alerts": len(open_alerts), "critical_events": dist["critical"],
         "automated_responses": auto_blocks, "active_blocks": active_blocks, "response_by_severity": resp_sev,
-        "policy": {"auto_response": config.AUTO_RESPONSE_ENABLED, "block_hours": config.IP_BLOCK_DURATION_HOURS,
+        "policy": {"auto_response": config.auto_response_active(), "block_hours": config.IP_BLOCK_DURATION_HOURS,
                    "failed_login_threshold": config.FAILED_LOGIN_THRESHOLD,
                    "failed_login_window": config.FAILED_LOGIN_WINDOW_SECONDS,
                    "critical_failed_logins": int(config.FAILED_LOGIN_THRESHOLD * config.CRITICAL_ESCALATION_MULTIPLIER),
@@ -424,7 +423,8 @@ def test_policy():
     eligible = [a for a in rows if a["severity"] == config.AUTO_BLOCK_MIN_SEVERITY and a["high_confidence"]
                 and a["src_ip"] and a["src_ip"] not in config.ALLOWLIST_IPS and a["src_ip"] not in blocked]
     held = len(rows) - len(eligible)
-    if not config.AUTO_RESPONSE_ENABLED:
+    if not config.auto_response_active():
+        eligible = []
         msg = f"Automated response is OFF: all {len(rows)} open alert(s) would go to an analyst, nothing would be blocked."
     else:
         msg = (f"Policy test: {len(eligible)} open alert(s) meet Critical + high-confidence and would be blocked for "
@@ -437,7 +437,9 @@ def test_policy():
 # ---------------------------------------------------------------------------
 @api.get("/config")
 def config_get():
-    return jsonify({"settings": config.current_settings(), "allowlist": config.ALLOWLIST_IPS})
+    settings = config.current_settings()
+    settings["AUTO_RESPONSE_ENABLED"] = config.auto_response_active()
+    return jsonify({"settings": settings, "allowlist": config.ALLOWLIST_IPS, "lan_mode": config.lan_mode()})
 
 
 @api.post("/config")
@@ -542,12 +544,15 @@ def report_soc_html():
             "<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in row) + "</tr>" for row in body) + "</table>"
 
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>SOC Report</title><style>
-body{{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:30px auto;padding:0 20px;color:#172033}}
-h1{{margin-bottom:2px}}h2{{margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px;font-size:17px}}
-.meta{{color:#667085;font-size:13px}}table{{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}}
-th,td{{border:1px solid #e5e9f0;padding:6px 8px;text-align:left;vertical-align:top}}th{{background:#f4f6fa}}
-.kpis{{display:flex;gap:12px;margin-top:14px}}.kpi{{flex:1;border:1px solid #e5e9f0;border-radius:8px;padding:10px}}
-.kpi b{{font-size:22px;display:block}}button{{margin-top:14px;padding:8px 14px}}@media print{{button{{display:none}}}}
+body{{font-family:"Plus Jakarta Sans",Segoe UI,Arial,sans-serif;max-width:920px;margin:32px auto;padding:0 22px;color:#30232D;background:#FFFFFF}}
+h1{{margin-bottom:2px;font-size:26px;letter-spacing:-.02em;color:#30232D}}
+h2{{margin-top:30px;border-bottom:1px solid #EADCE5;padding-bottom:6px;font-size:16px;color:#87516F}}
+.meta{{color:#867580;font-size:13px}}table{{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}}
+th,td{{border:1px solid #EADCE5;padding:7px 9px;text-align:left;vertical-align:top}}th{{background:#F8F2F5;color:#5E4558}}
+.kpis{{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}}.kpi{{flex:1;min-width:120px;border:1px solid #EADCE5;border-top:3px solid #B65F86;border-radius:10px;padding:10px 12px;color:#867580;font-size:12px}}
+.kpi b{{font-size:22px;display:block;color:#30232D}}
+button{{margin-top:14px;padding:9px 16px;border:0;border-radius:9px;background:#B65F86;color:#fff;font-weight:600;cursor:pointer}}
+button:hover{{background:#93466C}}@media print{{button{{display:none}}}}
 </style></head><body><h1>Executive SOC Report</h1>
 <div class="meta">AI-Assisted SOC Monitoring and Automated Threat Response System &middot; generated {escape(now.strftime('%d %b %Y, %H:%M:%S'))}</div>
 <button onclick="window.print()">Print / Save as PDF</button>
@@ -562,7 +567,7 @@ th,td{{border:1px solid #e5e9f0;padding:6px 8px;text-align:left;vertical-align:t
 <h2>Policy in force</h2>{table(['Setting','Value'],[
  ['Log delay threshold', fmt_duration(config.LOG_DELAY_THRESHOLD_SECONDS)],
  ['Failed-login threshold', f'{config.FAILED_LOGIN_THRESHOLD} in {fmt_duration(config.FAILED_LOGIN_WINDOW_SECONDS)}'],
- ['Automated response', 'ON' if config.AUTO_RESPONSE_ENABLED else 'OFF'],
+ ['Automated response', 'ON' if config.auto_response_active() else 'OFF'],
  ['Block duration', f'{config.IP_BLOCK_DURATION_HOURS} h (only Critical + high-confidence)'],
  ['ML detection', 'ON' if config.ML_ENABLED else 'OFF']])}
 </body></html>"""

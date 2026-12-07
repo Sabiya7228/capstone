@@ -24,7 +24,7 @@ from db.database import insert_block, insert_response, is_ip_blocked, now_iso
 
 
 def should_auto_block(alert):
-    if not config.AUTO_RESPONSE_ENABLED:
+    if not config.auto_response_active():
         return False
     ip = alert.get("src_ip")
     if not ip or ip in config.ALLOWLIST_IPS:
@@ -74,7 +74,7 @@ def apply_response(conn, alert, alert_id):
                         f"Auto-blocked {ip} for {config.IP_BLOCK_DURATION_HOURS}h (Critical, high-confidence).")
         return "BLOCKED" if done else "ALREADY_BLOCKED"
 
-    reason = "automated response is disabled" if not config.AUTO_RESPONSE_ENABLED else \
+    reason = "automated response is disabled" if not config.auto_response_active() else \
              "below the auto-block bar (needs Critical + high-confidence) - routed to an analyst"
     if alert.get("src_ip") in config.ALLOWLIST_IPS:
         reason = "source is on the allowlist and is never auto-blocked"

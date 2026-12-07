@@ -1,209 +1,523 @@
-<!DOCTYPE html>
+{% macro ic(n, cls='') %}<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ n }}"/></svg>{% endmacro %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SentinelSOC — Integrated SOC & Email Cryptographic Security</title>
-<style>
-:root{
-  --bg:#f5f7fb;--panel:#fff;--panel2:#f8fafc;--text:#172033;--muted:#667085;
-  --line:#e5e9f0;--nav:#0b1220;--nav2:#111b2d;--blue:#2563eb;--cyan:#0891b2;
-  --red:#dc2626;--amber:#d97706;--green:#16a34a;--purple:#7c3aed;--shadow:0 8px 28px rgba(16,24,40,.06)
-}
-*{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
-button,input,select{font:inherit}.app{display:flex;min-height:100vh}
-.sidebar{width:258px;background:var(--nav);color:white;position:fixed;inset:0 auto 0 0;padding:18px 14px;z-index:10}
-.brand{display:flex;gap:11px;align-items:center;padding:7px 10px 25px}.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:grid;place-items:center;font-weight:900}.brand b{font-size:17px}.brand small{display:block;color:#98a2b3;font-size:10px;margin-top:3px}
-.section-label{font-size:10px;color:#667085;text-transform:uppercase;letter-spacing:1px;padding:12px 12px 6px}
-.nav{display:grid;gap:4px}.nav button{border:0;background:none;color:#aab4c3;text-align:left;padding:10px 11px;border-radius:8px;cursor:pointer;font-size:13px;width:100%}.nav button:hover,.nav button.active{background:var(--nav2);color:#fff}.nav i{display:inline-block;width:25px;font-style:normal}
-.side-status{position:absolute;bottom:15px;left:14px;right:14px;border-top:1px solid #263244;padding:14px 10px;font-size:11px;color:#98a2b3}.side-status strong{color:#6ee7b7}
-.main{margin-left:258px;width:calc(100% - 258px)}.topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:8}.search{width:360px;border:1px solid var(--line);background:#f8fafc;border-radius:9px;padding:10px 13px;outline:none}.topright{display:flex;gap:18px;align-items:center}.live{font-size:12px;color:#475467}.live:before{content:"";display:inline-block;width:8px;height:8px;background:#22c55e;border-radius:50%;margin-right:6px}.avatar{width:34px;height:34px;border-radius:50%;background:#e0e7ff;color:#3730a3;display:grid;place-items:center;font-weight:800}
-.content{padding:26px 28px 45px}.screen{display:none}.screen.active{display:block}.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}.head h1{margin:0;font-size:24px}.head p{margin:5px 0 0;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px}.btn{border:1px solid var(--line);background:#fff;color:#344054;border-radius:8px;padding:9px 13px;cursor:pointer;font-weight:650;font-size:12px}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{background:#fff1f2;color:#b42318;border-color:#fecdd3}.btn.success{background:#ecfdf3;color:#027a48;border-color:#abefc6}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.grid2{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:var(--shadow)}.card h3{font-size:14px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:4px}.metric{font-size:27px;font-weight:800;margin:12px 0 4px}.metric-note{font-size:11px}.up{color:#b42318}.good{color:#027a48}.warn{color:#b54708}
-.kpi-icon{float:right;width:32px;height:32px;border-radius:9px;background:#eff6ff;color:#2563eb;display:grid;place-items:center}
-.chart{height:210px;display:flex;align-items:flex-end;gap:10px;padding:20px 5px 0}.barwrap{height:100%;flex:1;display:flex;align-items:flex-end}.bar{width:100%;max-width:25px;margin:auto;border-radius:5px 5px 0 0;background:#60a5fa}.bar.red{background:#fca5a5}.xlabels{display:flex;justify-content:space-between;color:#98a2b3;font-size:10px}.legend{display:flex;gap:16px;font-size:10px;color:#667085;margin-top:8px}.legend span:before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:#60a5fa;margin-right:5px}.legend .red:before{background:#fca5a5}
-.health{display:grid;gap:13px;margin-top:18px}.healthrow{display:grid;grid-template-columns:110px 1fr 42px;gap:9px;align-items:center;font-size:11px}.track{height:7px;background:#eef2f6;border-radius:9px;overflow:hidden}.fill{height:100%;background:#22c55e}.fill.warn{background:#f59e0b}.fill.red{background:#ef4444}
-.sevrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.sevrow .pill{font-size:10px;padding:4px 8px}.sevlabel{width:100%;font-size:10px;color:var(--muted)}.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.pill{padding:5px 9px;border-radius:20px;font-size:10px;font-weight:700}.critical{background:#fee2e2;color:#b91c1c}.moderate{background:#fef3c7;color:#b45309}.low{background:#dcfce7;color:#15803d}.info{background:#e0f2fe;color:#0369a1}.purple{background:#ede9fe;color:#6d28d9}
-.tablecard{margin-top:14px}.tablehead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.filters{display:flex;gap:7px}.filters select,.filters input{border:1px solid var(--line);background:white;border-radius:7px;padding:8px;font-size:11px;color:#475467}table{width:100%;border-collapse:collapse;margin-top:13px}th,td{padding:11px 8px;border-top:1px solid var(--line);font-size:11px;text-align:left;vertical-align:middle}th{color:#667085;background:#fafbfc}td b{font-weight:650}.status-open{color:#b42318}.status-ok{color:#027a48}.status-action{color:#4338ca}
-.alert-list{margin-top:12px}.alert{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.alert:first-child{border-top:0}.aicon{width:30px;height:30px;border-radius:8px;background:#fee2e2;color:#b91c1c;display:grid;place-items:center}.alert b{font-size:11px}.alert p{margin:3px 0 0;color:var(--muted);font-size:10px}
-.barline{height:9px;background:#eef2f6;border-radius:9px;overflow:hidden;margin-top:6px}.barline div{height:100%;background:#2563eb}
-.email-hero{background:linear-gradient(120deg,#0f1b33,#182c52);color:#fff;border-radius:14px;padding:23px;margin-bottom:14px}.email-hero h2{margin:0;font-size:20px}.email-hero p{color:#c7d2e5;font-size:11px;max-width:760px;line-height:1.6}.email-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:17px}.email-stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);padding:12px;border-radius:9px}.email-stat b{font-size:20px;display:block}.email-stat span{font-size:9px;color:#c7d2e5}
-.risk{display:flex;align-items:center;gap:15px}.ring{width:90px;height:90px;border-radius:50%;background:conic-gradient(#f59e0b 0 65%,#e8edf4 65%);display:grid;place-items:center}.ring:after{content:"65";background:white;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px}.finding{padding:11px;border:1px solid var(--line);border-radius:9px;margin-top:9px}.finding-top{display:flex;justify-content:space-between}.finding small{display:block;color:var(--muted);margin-top:4px;font-size:10px}
-.upload{border:2px dashed #cbd5e1;border-radius:12px;padding:35px;text-align:center;background:#f8fafc}.upload .big{font-size:30px}.upload p{font-size:11px;color:var(--muted)}.file-list{margin-top:12px;display:grid;gap:8px}.file{display:flex;justify-content:space-between;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:11px}
-.timeline{border-left:2px solid #dbe3ef;margin:15px 0 0 8px;padding-left:18px}.eventline{position:relative;padding-bottom:17px;font-size:11px}.eventline:before{content:"";position:absolute;left:-25px;top:2px;width:9px;height:9px;border-radius:50%;background:#2563eb}.eventline b{font-size:11px}.eventline span{display:block;color:var(--muted);font-size:10px;margin-top:3px}
-.settings{display:grid;gap:10px}.setting{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--line);font-size:11px}.toggle{width:38px;height:21px;background:#2563eb;border-radius:20px;padding:3px}.toggle:after{content:"";display:block;width:15px;height:15px;background:white;border-radius:50%;margin-left:17px}
-.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:30;align-items:center;justify-content:center}.modal.show{display:flex}.modalbox{width:min(650px,92vw);background:white;border-radius:14px;padding:20px;box-shadow:0 30px 70px rgba(0,0,0,.25)}.modalhead{display:flex;justify-content:space-between}.close{border:0;background:#f2f4f7;border-radius:7px;padding:7px;cursor:pointer}.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.detail{background:#f8fafc;padding:11px;border-radius:8px}.detail small{display:block;color:var(--muted);margin-bottom:4px}
-.toast{max-width:460px;line-height:1.45;position:fixed;right:22px;bottom:22px;background:#101828;color:white;padding:12px 16px;border-radius:8px;font-size:11px;display:none;z-index:40}
-a.btn{text-decoration:none;display:inline-block}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.small{padding:5px 8px;font-size:11px}
-.cfg{width:96px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;text-align:right}.setting input[type=checkbox]{width:18px;height:18px}
-.simbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pill.live-on{background:#dcfce7;color:#15803d}.pill.live-off{background:#f2f4f7;color:#667085}
-.empty-row{color:#98a2b3;padding:14px 8px}.rowbtns{display:flex;gap:6px;flex-wrap:wrap}
-.scope-note{display:inline-block;margin-top:10px;font-size:9px;letter-spacing:.03em;color:#fcd34d;background:rgba(252,211,77,.12);border:1px solid rgba(252,211,77,.3);padding:4px 8px;border-radius:5px}
-.how-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.how-step{font-size:10px;font-weight:800;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin:18px 0 8px}.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.how-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:11px;color:#475467;line-height:1.45}.how-box b{display:block;font-size:12px;color:#101828;margin-bottom:3px}.how-box .pill{margin-top:6px;display:inline-block}.sev-grid{display:grid;grid-template-columns:130px 1.2fr 1.3fr 90px;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:11px;line-height:1.5}.sev-grid>div{padding:10px 12px;border-bottom:1px solid var(--line);color:#475467}.sev-grid>div:nth-last-child(-n+4){border-bottom:0}.sev-grid .sev-h{background:#f9fafb;font-weight:700;color:#667085;font-size:10px;text-transform:uppercase;letter-spacing:.05em}.sev-grid .sev-n{font-size:18px;font-weight:800;color:#101828;text-align:center}.how-note{font-size:11px;color:#667085;margin-top:10px;line-height:1.5}
-@media(max-width:1100px){.how-grid{grid-template-columns:repeat(2,1fr)}.sev-grid{grid-template-columns:100px 1fr 1fr 70px}.grid4{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.email-stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:720px){.sidebar{width:68px}.brand span,.section-label,.nav button span,.side-status{display:none}.main{margin-left:68px;width:calc(100% - 68px)}.topbar{padding:0 12px}.search{width:170px}.content{padding:18px 12px}.grid4,.grid3{grid-template-columns:1fr}.email-stats{grid-template-columns:1fr 1fr}.head{align-items:flex-start;gap:12px;flex-direction:column}}
-</style>
+<meta name="theme-color" content="#100D12">
+<title>SentinelSOC · Real-Time AI-Assisted Security Operations Center</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 3.5 33 8.4v10.2c0 8.4-5.6 14.6-13 17.9C12.6 33.2 7 27 7 18.6V8.4L20 3.5Z' fill='%23201923' stroke='%23D98AAE' stroke-width='2.4'/%3E%3Ccircle cx='20' cy='19.5' r='4' fill='%23E9B7CB'/%3E%3C/svg%3E">
+<script>
+  /* apply the saved theme / sidebar state before first paint (no flash) */
+  try {
+    if (localStorage.getItem('sentinel-theme') === 'light') document.documentElement.dataset.theme = 'light';
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sentinel.css') }}">
 </head>
 <body>
+{% include "_icons.html" %}
+<a class="skip" href="#content">Skip to content</a>
+
 <div class="app">
-<aside class="sidebar">
-  <div class="brand"><div class="logo">S</div><span><b>SentinelSOC</b><small>AI Security Operations</small></span></div>
-  <div class="section-label">Monitoring</div>
-  <nav class="nav">
-    <button class="active" onclick="go('dashboard',this)"><i>▦</i><span>Dashboard</span></button>
-    <button onclick="go('events',this)"><i>◉</i><span>Security Events</span></button>
-    <button onclick="go('alerts',this)"><i>⚠</i><span>Alerts & Priorities</span></button>
-    <button onclick="go('logs',this)"><i>≋</i><span>Log Health</span></button>
-    <button onclick="go('auth',this)"><i>♙</i><span>Authentication</span></button>
-  </nav>
-  <div class="section-label">Email Security</div>
-  <nav class="nav">
-    <button onclick="go('email',this)"><i>✉</i><span>Email Security</span></button>
-    <button onclick="go('pcap',this)"><i>⇧</i><span>PCAP Analysis</span></button>
-    <button onclick="go('certs',this)"><i>◇</i><span>Certificates & TLS</span></button>
-  </nav>
-  <div class="section-label">Operations</div>
-  <nav class="nav">
-    <button onclick="go('response',this)"><i>↯</i><span>Response Console</span></button>
-    <button onclick="go('reports',this)"><i>◫</i><span>Reports</span></button>
-    <button onclick="go('settings',this)"><i>⚙</i><span>Configuration</span></button>
-    <button onclick="go('how',this)"><i>ⓘ</i><span>How it works</span></button>
-  </nav>
-  <div class="side-status">System status<br><strong id="sideStatus">● Starting…</strong></div>
+<!-- ================================================================ SIDEBAR -->
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <div class="brand">
+    <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <defs>
+        <linearGradient id="lgMark" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F6D3E1"/><stop offset=".5" stop-color="#D98AAE"/><stop offset="1" stop-color="#9C5A80"/>
+        </linearGradient>
+        <linearGradient id="lgGold" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#E6CFA7"/><stop offset="1" stop-color="#D9A48F"/>
+        </linearGradient>
+      </defs>
+      <path d="M20 3.5 33 8.4v10.2c0 8.4-5.6 14.6-13 17.9C12.6 33.2 7 27 7 18.6V8.4L20 3.5Z" fill="rgba(217,138,174,.10)" stroke="url(#lgMark)" stroke-width="1.6"/>
+      <path d="M12.3 19.5c2.2-3.7 4.8-5.5 7.7-5.5s5.5 1.8 7.7 5.5c-2.2 3.7-4.8 5.5-7.7 5.5s-5.5-1.8-7.7-5.5Z" fill="none" stroke="url(#lgMark)" stroke-width="1.4"/>
+      <circle cx="20" cy="19.5" r="2.6" fill="url(#lgGold)"/>
+    </svg>
+    <div class="brand-text">
+      <span class="brand-name">Sentinel<span>SOC</span></span>
+      <span class="brand-sub">AI-assisted security operations</span>
+    </div>
+  </div>
+
+  <div class="nav-scroll">
+    <div class="nav-group">
+      <div class="nav-label">OVERVIEW</div>
+      <nav class="nav">
+        <button class="nav-item active" data-screen="dashboard" data-group="Overview" data-title="Command Center" data-tip="Command Center">{{ ic('layout-dashboard') }}<span class="nav-text">Command Center</span></button>
+        <button class="nav-item" data-screen="events" data-group="Overview" data-title="Security Events" data-tip="Security Events">{{ ic('activity') }}<span class="nav-text">Security Events</span></button>
+        <button class="nav-item" data-screen="alerts" data-group="Overview" data-title="Alerts & Priorities" data-tip="Alerts & Priorities">{{ ic('siren') }}<span class="nav-text">Alerts &amp; Priorities</span><span class="nav-badge" id="navAlertCount" hidden title="Open alerts">0</span></button>
+      </nav>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">MONITORING</div>
+      <nav class="nav">
+        <button class="nav-item" data-screen="logs" data-group="Monitoring" data-title="Log Health" data-tip="Log Health">{{ ic('heart-pulse') }}<span class="nav-text">Log Health</span></button>
+        <button class="nav-item" data-screen="auth" data-group="Monitoring" data-title="Authentication" data-tip="Authentication">{{ ic('fingerprint') }}<span class="nav-text">Authentication</span></button>
+        <button class="nav-item" data-screen="email" data-group="Monitoring" data-title="Email Security" data-tip="Email Security">{{ ic('mail') }}<span class="nav-text">Email Security</span></button>
+        <button class="nav-item" data-screen="pcap" data-group="Monitoring" data-title="PCAP Analysis" data-tip="PCAP Analysis">{{ ic('file-search') }}<span class="nav-text">PCAP Analysis</span></button>
+        <button class="nav-item" data-screen="certs" data-group="Monitoring" data-title="Certificates & TLS" data-tip="Certificates & TLS">{{ ic('shield-check') }}<span class="nav-text">Certificates &amp; TLS</span></button>
+      </nav>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">OPERATIONS</div>
+      <nav class="nav">
+        <button class="nav-item" data-screen="response" data-group="Operations" data-title="Response Console" data-tip="Response Console">{{ ic('zap') }}<span class="nav-text">Response Console</span></button>
+        <button class="nav-item" data-screen="reports" data-group="Operations" data-title="Reports & Analytics" data-tip="Reports & Analytics">{{ ic('file-chart-column') }}<span class="nav-text">Reports &amp; Analytics</span></button>
+        <button class="nav-item" data-screen="settings" data-group="Operations" data-title="Configuration" data-tip="Configuration">{{ ic('sliders-horizontal') }}<span class="nav-text">Configuration</span></button>
+        <button class="nav-item" data-screen="how" data-group="Operations" data-title="How It Works" data-tip="How It Works">{{ ic('info') }}<span class="nav-text">How It Works</span></button>
+      </nav>
+    </div>
+  </div>
+
+  <div class="side-foot">
+    <div class="side-status" id="sideStatusBox" data-state="idle" title="Log source status">
+      <span class="dot"></span>
+      <div class="side-status-text"><small>SYSTEM STATUS</small><strong id="sideStatus">Starting…</strong></div>
+    </div>
+    <button class="collapse-btn" id="collapseBtn" type="button" aria-label="Collapse sidebar">{{ ic('panel-left-close', 'ic-sm') }}<span>Collapse sidebar</span></button>
+  </div>
 </aside>
+<div class="scrim" id="navScrim"></div>
 
+<!-- ================================================================ MAIN -->
 <main class="main">
-<header class="topbar"><input class="search" id="globalSearch" placeholder="Search IP, alert type or source, then press Enter"><div class="topright"><span class="live" id="liveStatus">Connecting…</span><div class="avatar">AS</div></div></header>
-<section class="content">
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="navToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{{ ic('menu') }}</button>
+  <div class="crumbs" aria-label="Breadcrumb">
+    <span class="crumb-group">SentinelSOC</span><span class="crumb-group">{{ ic('chevron-right') }}</span><span class="crumb-group" id="pageGroup">Overview</span><span class="crumb-group">{{ ic('chevron-right') }}</span><b id="pageTitle">Command Center</b>
+  </div>
+  <label class="search">
+    <span class="sr-only">Search events</span>
+    {{ ic('search', 'ic-sm') }}
+    <input id="globalSearch" type="search" autocomplete="off" placeholder="Search IP, alert type or source, then Enter">
+    <span class="kbd" aria-hidden="true">/</span>
+  </label>
+  <div class="top-actions">
+    <div class="live-pill" id="liveBox" data-state="idle" role="status" aria-live="polite">
+      <span class="dot"></span><span class="lp-text" id="liveStatus">Connecting…</span>
+    </div>
+    <button class="icon-btn" id="notifBtn" type="button" aria-label="Open alerts" title="Open alerts">{{ ic('bell') }}<span class="badge" id="notifCount" hidden>0</span></button>
+    <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Switch colour theme" title="Switch light / dark theme">
+      <svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+    </button>
+    <div class="profile">
+      <div class="avatar" aria-hidden="true">SA</div>
+      <div class="profile-text"><b>Security Analyst</b><small>SOC workstation</small></div>
+    </div>
+  </div>
+</header>
 
-<!-- DASHBOARD -->
+<section class="content" id="content" tabindex="-1">
+
+<!-- ================================================================ DASHBOARD -->
 <div class="screen active" id="dashboard">
-<div class="head"><div><h1>SOC Command Center</h1><p>Real-time SOC monitoring: every event is analysed the moment it arrives, no scan button needed</p></div><div class="actions"><a class="btn" href="/api/report/alerts.csv" download>Export Alerts (CSV)</a><button class="btn danger" id="resetBtn">Reset Data</button></div></div>
-<div class="grid4">
-<div class="card"><span class="kpi-icon">⚠</span><div class="sub">Active Alerts</div><div class="metric" id="kpiActiveAlerts">—</div><div class="metric-note" id="kpiActiveAlertsNote"></div></div>
-<div class="card"><span class="kpi-icon">!</span><div class="sub">Critical Events</div><div class="metric" id="kpiCritical">—</div><div class="metric-note up" id="kpiCriticalNote"></div></div>
-<div class="card"><span class="kpi-icon">✉</span><div class="sub">Email Risk Findings</div><div class="metric">—</div><div class="metric-note">Not part of the SOC backend<br><span class="scope-note">teammate's module</span></div></div>
-<div class="card"><span class="kpi-icon">↯</span><div class="sub">Automated Responses</div><div class="metric" id="kpiResponses">—</div><div class="metric-note good" id="kpiResponsesNote"></div><div class="sevrow" id="kpiResponsesSev" title="Automated actions (blocked or sent to an analyst) by alert severity"></div></div>
+  <section class="hero" aria-labelledby="heroGreeting">
+    <div>
+      <div class="prompt"><span>sentinel@soc</span><span class="dim">:~$</span><span>monitor --live</span><span class="caret"></span></div>
+      <h1 id="heroGreeting">Welcome back, Security Analyst.</h1>
+      <p class="hero-lede">Your security environment is being monitored in real time. Every event is analysed the moment it arrives, with no scan button needed.</p>
+      <div class="hero-meta">
+        <span class="chip">{{ ic('clock') }}<span id="heroClock" class="num">--:--:--</span></span>
+        <span class="chip" id="heroEngineBox" data-state="idle"><span class="dot"></span><span id="heroEngine">Engine starting</span></span>
+        <span class="chip">{{ ic('radio') }}<span id="heroSim">Simulator stopped</span></span>
+        <span class="chip">{{ ic('database') }}<span id="heroEvents" class="num">— events processed</span></span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn" href="/api/report/alerts.csv" download>{{ ic('download') }}Export alerts (CSV)</a>
+        <button class="btn danger" id="resetBtn" type="button">{{ ic('trash-2') }}Reset data</button>
+      </div>
+    </div>
+    <div class="posture">
+      <div class="radar" aria-hidden="true">
+        <svg class="radar-rings" viewBox="0 0 176 176">
+          <g fill="none" stroke="currentColor" style="color:var(--rose)" stroke-opacity=".22">
+            <circle cx="88" cy="88" r="58"/><circle cx="88" cy="88" r="30"/>
+            <line x1="88" y1="4" x2="88" y2="172" stroke-dasharray="2 5"/><line x1="4" y1="88" x2="172" y2="88" stroke-dasharray="2 5"/>
+          </g>
+        </svg>
+        <div class="radar-sweep"></div>
+        <div id="radarBlips"></div>
+        <div class="radar-core">{{ ic('shield-half', 'ic-sm') }}</div>
+      </div>
+      <div class="posture-text">
+        <small>THREAT POSTURE</small>
+        <div class="posture-level" id="postureLevel" data-level="unknown">Checking…</div>
+        <p class="posture-why" id="postureWhy">Derived live from open alerts and source health.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid4 kpis">
+    <div class="card kpi k-rose">
+      <div class="kpi-top"><span class="kpi-label">Active alerts</span><span class="kpi-icon">{{ ic('siren') }}</span></div>
+      <div class="metric" id="kpiActiveAlerts">—</div>
+      <div class="metric-note" id="kpiActiveAlertsNote"></div>
+    </div>
+    <div class="card kpi k-crit">
+      <div class="kpi-top"><span class="kpi-label">Critical events</span><span class="kpi-icon">{{ ic('octagon-alert') }}</span></div>
+      <div class="metric" id="kpiCritical">—</div>
+      <div class="metric-note up" id="kpiCriticalNote"></div>
+    </div>
+    <div class="card kpi k-champ">
+      <div class="kpi-top"><span class="kpi-label">Automated responses</span><span class="kpi-icon">{{ ic('zap') }}</span></div>
+      <div class="metric" id="kpiResponses">—</div>
+      <div class="metric-note good" id="kpiResponsesNote"></div>
+      <div class="pills" id="kpiResponsesSev" aria-label="Actions by alert severity"></div>
+      <button class="btn small" type="button" data-go="how">How response works</button>
+    </div>
+    <div class="card kpi k-lav">
+      <div class="kpi-top"><span class="kpi-label">Active IP restrictions</span><span class="kpi-icon">{{ ic('shield-ban') }}</span></div>
+      <div class="metric" id="kpiBlocks">—</div>
+      <div class="metric-note" id="kpiBlocksNote">Simulated firewall blocks</div>
+    </div>
+  </div>
+
+  <!-- Live traffic simulator -->
+  <section class="card mt" aria-labelledby="simTitle">
+    <div class="sim-head">
+      <div>
+        <div class="sim-title">{{ ic('terminal', 'ic-lg') }}<h3 id="simTitle">Live traffic simulator</h3><span class="pill live-off" id="simPill">stopped</span></div>
+        <p class="sub">Stands in for a real network until real log sources are connected. Start it, fire an attack, and watch every screen react. Presets assume the default thresholds.</p>
+      </div>
+      <button class="btn success lg" id="simToggle" type="button"><svg class="ic" id="simToggleIcon" aria-hidden="true"><use href="#i-play"/></svg><span id="simToggleLabel">Start live traffic</span></button>
+    </div>
+    <div class="sim-body">
+      <div class="sim-grid">
+        <button class="attack a-lav" type="button" data-attack="portscan">
+          <span class="attack-ic">{{ ic('radar') }}</span><b>Port scan</b><small>One outside IP probes ~40 different ports</small><span class="expect">ML detection · escalates</span>
+        </button>
+        <button class="attack a-champ" type="button" data-attack="exfil">
+          <span class="attack-ic">{{ ic('cloud-upload') }}</span><b>Data exfiltration</b><small>Huge transfers to an uncommon port</small><span class="expect">ML detection · escalates</span>
+        </button>
+        <button class="attack a-mod" type="button" data-attack="bruteforce_moderate">
+          <span class="attack-ic">{{ ic('key-round') }}</span><b>Brute force, moderate</b><small>12 failed logins from one IP</small><span class="expect">Moderate · no auto-block</span>
+        </button>
+        <button class="attack a-crit" type="button" data-attack="bruteforce_severe">
+          <span class="attack-ic">{{ ic('shield-alert') }}</span><b>Brute force, severe</b><small>25 failed logins from one IP</small><span class="expect">Critical · auto-block</span>
+        </button>
+        <button class="attack a-low" type="button" data-attack="mistyped">
+          <span class="attack-ic">{{ ic('user-round') }}</span><b>Mistyped password</b><small>5 failures, then a success</small><span class="expect">Should raise no alert</span>
+        </button>
+        <button class="attack" type="button" id="silenceBtn" aria-pressed="false">
+          <span class="attack-ic"><svg class="ic" id="silenceIcon" aria-hidden="true"><use href="#i-wifi-off"/></svg></span><b id="silenceBtnLabel">Silence firewall-02</b><small id="silenceBtnSub">Stops one source; a log-delay alert follows</small><span class="expect">Log health check</span>
+        </button>
+      </div>
+      <div class="terminal" aria-label="Simulator session log">
+        <div class="term-bar"><i></i><i></i><i></i><span>session.log</span><em id="simActive">idle</em></div>
+        <div class="term-body" id="simLog" aria-live="polite">
+          <div class="term-line"><time>--:--:--</time><span class="dim">Ready. Launch an attack or start live traffic.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid2 mt">
+    <section class="card" aria-labelledby="actTitle">
+      <div class="card-head">
+        <div><h3 id="actTitle">{{ ic('activity') }}Live activity</h3><p class="sub">Events per minute over the last 15 minutes. A crimson bar marks a minute in which a Critical alert started.</p></div>
+        <div class="chart-meta">
+          <div class="chart-stat"><small>In window</small><b id="chartTotal">—</b></div>
+          <div class="chart-stat"><small>Peak / min</small><b id="chartPeak">—</b></div>
+        </div>
+      </div>
+      <div class="chart" id="mainChart" role="img" aria-label="Events per minute, last 15 minutes"></div>
+      <div class="xlabels" id="chartLabels"><span>−15m</span><span>−10m</span><span>−5m</span><span>now</span></div>
+      <div class="legend"><span>Events</span><span class="red">Critical alert started</span></div>
+    </section>
+
+    <section class="card" aria-labelledby="distTitle">
+      <div class="card-head"><div><h3 id="distTitle">{{ ic('cpu') }}AI risk distribution</h3><p class="sub">Current security findings by severity</p></div></div>
+      <div class="dist">
+        <div class="donut" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="48" stroke="var(--elev-2)"/>
+            <circle class="seg-arc" id="donutLow" cx="60" cy="60" r="48" stroke="var(--low)" stroke-dasharray="0 302"/>
+            <circle class="seg-arc" id="donutMod" cx="60" cy="60" r="48" stroke="var(--mod)" stroke-dasharray="0 302"/>
+            <circle class="seg-arc" id="donutCrit" cx="60" cy="60" r="48" stroke="var(--crit)" stroke-dasharray="0 302"/>
+          </svg>
+          <div class="donut-center"><div><b id="donutTotal">0</b><small>findings</small></div></div>
+        </div>
+        <div class="dist-rows">
+          <div class="dist-row" style="--c:var(--crit)"><div class="top"><span>Critical</span><b id="distCriticalN">0</b></div><div class="barline"><div id="distCriticalBar" style="width:0%;background:var(--crit)"></div></div></div>
+          <div class="dist-row" style="--c:var(--mod)"><div class="top"><span>Moderate</span><b id="distModerateN">0</b></div><div class="barline"><div id="distModerateBar" style="width:0%;background:var(--mod)"></div></div></div>
+          <div class="dist-row" style="--c:var(--low)"><div class="top"><span>Low</span><b id="distLowN">0</b></div><div class="barline"><div id="distLowBar" style="width:0%;background:var(--low)"></div></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid2 mt">
+    <section class="card" aria-labelledby="prioTitle">
+      <div class="card-head">
+        <div><h3 id="prioTitle">{{ ic('siren') }}Priority alerts</h3><p class="sub">Open and auto-responded items requiring SOC attention</p></div>
+        <button class="btn small" type="button" data-go="alerts">Open queue{{ ic('chevron-right') }}</button>
+      </div>
+      <div class="alert-list" id="priorityAlerts"></div>
+    </section>
+    <section class="card" aria-labelledby="freshTitle">
+      <div class="card-head">
+        <div><h3 id="freshTitle">{{ ic('heart-pulse') }}Log freshness</h3><p class="sub">How recently each source sent logs (100% = just now)</p></div>
+        <button class="btn small" type="button" data-go="logs">Details{{ ic('chevron-right') }}</button>
+      </div>
+      <div class="health" id="healthRows"></div>
+      <div class="pills" id="dashboardPills"></div>
+    </section>
+  </div>
 </div>
-<div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><h3>Live Traffic Simulator <span class="pill live-off" id="simPill">stopped</span></h3><div class="sub">Stands in for a real network until real log sources are connected (see README). Start it, fire an attack, and watch every screen react on its own. Presets assume the default thresholds.</div></div><button class="btn success" id="simToggle">Start live traffic</button></div>
-<div class="simbar"><button class="btn small" data-attack="portscan">Port scan</button><button class="btn small" data-attack="exfil">Data exfiltration</button><button class="btn small" data-attack="bruteforce_moderate">Brute force (12 fails)</button><button class="btn small" data-attack="bruteforce_severe">Brute force (25 fails)</button><button class="btn small" data-attack="mistyped">Mistyped password (no alert)</button><button class="btn small" id="silenceBtn">Silence firewall-02</button></div></div>
-<div class="grid2" style="margin-top:14px">
-<div class="card"><h3>Live Activity — events per minute</h3><div class="sub">Last 15 minutes. A red bar means a Critical alert started in that minute</div><div class="chart" id="mainChart"></div><div class="xlabels" id="chartLabels"><span>15 min ago</span><span>now</span></div><div class="legend"><span>Events</span><span class="red">Critical alert</span></div></div>
-<div class="card"><h3>Log Freshness</h3><div class="sub">How recently each source sent logs (100% = just now)</div>
-<div class="health" id="healthRows"></div>
-<div class="pills" id="dashboardPills"></div>
+
+<!-- ================================================================ EVENTS -->
+<div class="screen" id="events">
+  <div class="head">
+    <div><h1>Security events</h1><p>Unified event explorer across firewall, authentication and system sources. Select a row to inspect it.</p></div>
+    <div class="actions"><a class="btn primary" href="/api/report/alerts.csv" download>{{ ic('download') }}Export CSV</a></div>
+  </div>
+  <section class="card tablecard" aria-labelledby="evTitle">
+    <div class="tablehead">
+      <div><h3 id="evTitle">Event stream</h3><p class="sub" id="evCount">Loading…</p></div>
+      <div class="filters">
+        <span class="query-chip" id="evQueryChip" hidden>{{ ic('search', 'ic-xs') }}<span id="evQueryText"></span><button type="button" id="evQueryClear" aria-label="Clear search">{{ ic('x', 'ic-xs') }}</button></span>
+        <div class="seg" role="group" aria-label="Filter by severity">
+          <button type="button" data-sev="All Severity" aria-pressed="true">All</button>
+          <button type="button" data-sev="Critical" aria-pressed="false"><span class="sw" style="background:var(--crit)"></span>Critical</button>
+          <button type="button" data-sev="Moderate" aria-pressed="false"><span class="sw" style="background:var(--mod)"></span>Moderate</button>
+          <button type="button" data-sev="Low" aria-pressed="false"><span class="sw" style="background:var(--low)"></span>Low</button>
+        </div>
+        <select id="evsev" hidden aria-hidden="true" tabindex="-1"><option>All Severity</option><option>Critical</option><option>Moderate</option><option>Low</option></select>
+        <label class="select"><span class="sr-only">Filter by source</span><select id="evsource"><option>All Sources</option><option value="firewall">Firewall</option><option value="auth">Authentication</option></select></label>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Time</th><th>Event</th><th>Source IP</th><th>Source</th><th>Severity</th><th>Detection</th><th>Status</th></tr></thead><tbody id="eventsBody"></tbody></table>
+    </div>
+  </section>
+</div>
+
+<!-- ================================================================ ALERTS -->
+<div class="screen" id="alerts">
+  <div class="head">
+    <div><h1>Alerts &amp; priorities</h1><p>Prioritised findings requiring review or response, most severe first</p></div>
+    <div class="actions"><button class="btn" id="ackAllBtn" type="button">{{ ic('check-check') }}Acknowledge visible</button></div>
+  </div>
+  <div class="grid3">
+    <div class="card kpi sev-card k-crit">
+      <div class="kpi-top"><span class="kpi-label">Critical</span><span class="kpi-icon">{{ ic('octagon-alert') }}</span></div>
+      <div class="metric" id="alertCritN">—</div><div class="metric-note up">Requires immediate review</div>
+      <div class="kpi-bar"><i id="alertCritBar"></i></div>
+    </div>
+    <div class="card kpi sev-card k-mod">
+      <div class="kpi-top"><span class="kpi-label">Moderate</span><span class="kpi-icon">{{ ic('triangle-alert') }}</span></div>
+      <div class="metric" id="alertModN">—</div><div class="metric-note warn">Monitor and investigate</div>
+      <div class="kpi-bar"><i id="alertModBar"></i></div>
+    </div>
+    <div class="card kpi sev-card k-low">
+      <div class="kpi-top"><span class="kpi-label">Low</span><span class="kpi-icon">{{ ic('info') }}</span></div>
+      <div class="metric" id="alertLowN">—</div><div class="metric-note good">Routine monitoring</div>
+      <div class="kpi-bar"><i id="alertLowBar"></i></div>
+    </div>
+  </div>
+  <section class="card tablecard" aria-labelledby="qTitle">
+    <div class="tablehead"><div><h3 id="qTitle">Alert queue</h3><p class="sub">Acknowledge to take ownership, or close an alert as a false positive</p></div></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Priority</th><th>Finding</th><th>Source</th><th>Risk</th><th>Recommended action</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="alertsBody"></tbody></table>
+    </div>
+  </section>
+</div>
+
+<!-- ================================================================ LOGS -->
+<div class="screen" id="logs">
+  <div class="head">
+    <div><h1>Log health</h1><p>Expected log streams, delivery delays and monitoring gaps. Silent sources raise a Log Delay alert after the threshold.</p></div>
+    <div class="actions"><button class="btn primary" id="logsCheckBtn" type="button">{{ ic('refresh-cw') }}Check now</button></div>
+  </div>
+  <div class="grid4 kpis">
+    <div class="card kpi k-rose"><div class="kpi-top"><span class="kpi-label">Streams monitored</span><span class="kpi-icon">{{ ic('server') }}</span></div><div class="metric" id="logsMonitoredN">—</div><div class="metric-note">Sources that have reported</div></div>
+    <div class="card kpi k-low"><div class="kpi-top"><span class="kpi-label">Healthy</span><span class="kpi-icon">{{ ic('circle-check') }}</span></div><div class="metric good" id="logsHealthyN">—</div><div class="metric-note">Within the delay threshold</div></div>
+    <div class="card kpi k-mod"><div class="kpi-top"><span class="kpi-label">Delayed</span><span class="kpi-icon">{{ ic('hourglass') }}</span></div><div class="metric warn" id="logsDelayedN">—</div><div class="metric-note">Past threshold, up to 3×</div></div>
+    <div class="card kpi k-crit"><div class="kpi-top"><span class="kpi-label">Missing</span><span class="kpi-icon">{{ ic('wifi-off') }}</span></div><div class="metric up" id="logsMissingN">—</div><div class="metric-note">Silent beyond 3× threshold</div></div>
+  </div>
+  <section class="card tablecard" aria-labelledby="lsTitle">
+    <div class="tablehead"><div><h3 id="lsTitle">Log stream status</h3><p class="sub">Freshness bars use the same scale as the Command Center</p></div></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Source</th><th>Freshness</th><th>Last received</th><th>Alert after</th><th>Delay</th><th>Status</th></tr></thead><tbody id="logsBody"></tbody></table>
+    </div>
+  </section>
+</div>
+
+<!-- ================================================================ AUTH -->
+<div class="screen" id="auth">
+  <div class="head">
+    <div><h1>Authentication monitoring</h1><p>Failed-login activity and threshold-based detection, evaluated live on every failed login</p>
+      <div class="head-meta"><span class="chip">{{ ic('sliders-horizontal') }}<span id="authThreshold">Threshold loading…</span></span></div></div>
+    <div class="actions"><button class="btn primary" id="authEvalBtn" type="button">{{ ic('refresh-cw') }}Refresh now</button></div>
+  </div>
+  <div class="grid3">
+    <div class="card kpi k-rose"><div class="kpi-top"><span class="kpi-label">Failed attempts</span><span class="kpi-icon">{{ ic('user-x') }}</span></div><div class="metric" id="authFailedN">—</div><div class="metric-note">All failed logins recorded</div></div>
+    <div class="card kpi k-mod"><div class="kpi-top"><span class="kpi-label">Threshold crossings</span><span class="kpi-icon">{{ ic('triangle-alert') }}</span></div><div class="metric" id="authCrossN">—</div><div class="metric-note">Authentication alerts raised</div></div>
+    <div class="card kpi k-lav"><div class="kpi-top"><span class="kpi-label">Sources blocked</span><span class="kpi-icon">{{ ic('shield-ban') }}</span></div><div class="metric good" id="authBlockedN">—</div><div class="metric-note">Active restrictions from auth alerts</div></div>
+  </div>
+  <section class="card tablecard" aria-labelledby="anTitle">
+    <div class="tablehead"><div><h3 id="anTitle">Authentication anomalies</h3><p class="sub">Sources with failed logins in the current detection window</p></div></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Source IP</th><th>User / target</th><th>Failures</th><th>Window</th><th>Severity</th><th>Action</th></tr></thead><tbody id="authBody"></tbody></table>
+    </div>
+  </section>
+</div>
+
+<div class="screen" id="email"><div class="head"><div><h1>Email security</h1><p>Uploaded evidence · passive cryptographic risk assessment</p></div><button class="btn primary" data-go="pcap">Analyse dataset</button></div><div id="mailEmpty" class="card mail-card">Upload or reopen a dataset to view findings.</div><div id="out" class="mail-hide">
+<section class="card mail-card"><h2>Summary <span id="src" class="tag" style="background:var(--Low)"></span></h2><div class="grid" id="kpis"></div><div id="notes" class="mu"></div>
+<p><button id="dl">Download results (JSON)</button></p></section>
+<section class="card mail-card"><h2>Protocol summary</h2><div class="tw"><table id="proto"></table></div></section>
+<section class="card mail-card"><h2>Findings by severity</h2><div id="sev"></div></section>
+<section class="card mail-card"><h2>Findings</h2><div class="tw"><table id="find"></table></div>
+<p><button id="ex">Generate plain-language explanations</button></p><div id="exo"></div></section>
+<section class="card mail-card"><h2>Sessions (ML risk + anomaly)</h2><div class="tw"><table id="sess"></table></div></section>
+<section class="card mail-card"><h2>ML model evaluation</h2><div id="ml"></div></section>
 </div></div>
-<div class="grid2" style="margin-top:14px">
-<div class="card"><h3>Priority Alerts</h3><div class="sub">Items requiring SOC attention</div><div class="alert-list" id="priorityAlerts"></div></div>
-<div class="card"><h3>AI Risk Distribution</h3><div class="sub">Current findings by severity</div>
-<div style="margin-top:18px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Critical</span><b id="distCriticalN">0</b></div><div class="barline"><div id="distCriticalBar" style="width:0%;background:#dc2626"></div></div></div>
-<div style="margin-top:15px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Moderate</span><b id="distModerateN">0</b></div><div class="barline"><div id="distModerateBar" style="width:0%;background:#d97706"></div></div></div>
-<div style="margin-top:15px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Low</span><b id="distLowN">0</b></div><div class="barline"><div id="distLowBar" style="width:0%;background:#16a34a"></div></div></div>
-</div></div>
+<div class="screen" id="pcap"><div class="head"><div><h1>PCAP & dataset analysis</h1><p>Analyse authorised captures and structured email session data.</p></div></div>
+<section class="card mail-card"><h2>1. Upload dataset</h2>
+<div id="drop">Drag &amp; drop a <b>.pcap / .pcapng / .csv / .json</b> file here, or click to browse (max 200 MB)</div>
+<input id="file" type="file" accept=".pcap,.pcapng,.csv,.json" class="mail-hide">
+<div id="st" class="mu" style="margin-top:8px">No dataset uploaded. No results are shown until real data is analysed.</div>
+<div class="bar"><i id="pb"></i></div></section>
+<section class="card mail-card"><h3>Analysis history</h3><div id="mailHistory">Loading…</div></section><button class="btn" data-go="email">View analysis results</button></div>
+<div class="screen" id="certs"><div class="head"><div><h1>Certificates &amp; TLS</h1><p>Observed cryptographic properties; unavailable evidence is not proof of insecurity.</p></div><button class="btn" data-go="pcap">Select dataset</button></div><section class="card mail-card"><div class="tw"><table id="mailCerts"><tr><td>No dataset selected.</td></tr></table></div></section></div>
+<!-- ================================================================ RESPONSE -->
+<div class="screen" id="response">
+  <div class="head">
+    <div><h1>Response console</h1><p>Controlled response actions and the full audit trail. IP restrictions are simulated: recorded in the database, not applied to a real firewall.</p></div>
+    <div class="actions"><button class="btn primary" id="respTestBtn" type="button">{{ ic('flask-conical') }}Test policy</button></div>
+  </div>
+  <div class="grid3">
+    <div class="card kpi k-champ"><div class="kpi-top"><span class="kpi-label">Actions today</span><span class="kpi-icon">{{ ic('list-checks') }}</span></div><div class="metric" id="respActionsN">—</div><div class="metric-note">System and analyst actions</div></div>
+    <div class="card kpi k-lav"><div class="kpi-top"><span class="kpi-label">Active restrictions</span><span class="kpi-icon">{{ ic('shield-ban') }}</span></div><div class="metric" id="respActiveN">—</div><div class="metric-note">IPs currently blocked</div></div>
+    <div class="card kpi k-mod"><div class="kpi-top"><span class="kpi-label">Pending approval</span><span class="kpi-icon">{{ ic('hourglass') }}</span></div><div class="metric warn" id="respPendingN">—</div><div class="metric-note">Open Critical / Moderate alerts</div></div>
+  </div>
+  <section class="card tablecard" aria-labelledby="blTitle">
+    <div class="tablehead"><div><h3 id="blTitle">Active restrictions</h3><p class="sub">Blocked IPs with time remaining. Restrictions lift automatically on expiry.</p></div></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>IP</th><th>Blocked at</th><th>Expires</th><th>Remaining</th><th>Triggered by</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="blocksBody"></tbody></table>
+    </div>
+  </section>
+  <section class="card tablecard" aria-labelledby="auTitle">
+    <div class="tablehead"><div><h3 id="auTitle">Response audit trail</h3><p class="sub">Every automated and manual action, newest first</p></div></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Time</th><th>Trigger</th><th>Source</th><th>By</th><th>Action</th><th>Duration</th><th>Status</th></tr></thead><tbody id="responseBody"></tbody></table>
+    </div>
+  </section>
 </div>
 
-<!-- EVENTS -->
-<div class="screen" id="events"><div class="head"><div><h1>Security Events</h1><p>Unified event explorer across firewalls, authentication and system sources</p></div><a class="btn primary" href="/api/report/alerts.csv" download>Export CSV</a></div>
-<div class="card tablecard"><div class="tablehead"><h3>Event Stream</h3><div class="filters"><select id="evsev"><option>All Severity</option><option>Critical</option><option>Moderate</option><option>Low</option></select><select id="evsource"><option>All Sources</option><option value="firewall">firewall</option><option value="auth">auth</option></select></div></div>
-<table><thead><tr><th>Time</th><th>Event</th><th>Source IP</th><th>Source</th><th>Severity</th><th>Detection</th><th>Status</th></tr></thead><tbody id="eventsBody"></tbody></table></div></div>
-
-<!-- ALERTS -->
-<div class="screen" id="alerts"><div class="head"><div><h1>Alerts & Priorities</h1><p>Prioritized findings requiring review or response</p></div><button class="btn" id="ackAllBtn">Acknowledge Visible</button></div>
-<div class="grid3">
-<div class="card"><div class="sub">Critical</div><div class="metric" id="alertCritN">—</div><div class="metric-note up">Requires immediate review</div></div>
-<div class="card"><div class="sub">Moderate</div><div class="metric" id="alertModN">—</div><div class="metric-note warn">Monitor and investigate</div></div>
-<div class="card"><div class="sub">Low</div><div class="metric" id="alertLowN">—</div><div class="metric-note good">Routine monitoring</div></div>
+<!-- ================================================================ REPORTS -->
+<div class="screen" id="reports">
+  <div class="head">
+    <div><h1>Reports &amp; analytics</h1><p>Security posture, incident and alert reports generated on demand from the live database</p></div>
+    <div class="actions"><a class="btn primary" href="/api/report/soc.html" target="_blank" rel="noopener">{{ ic('external-link') }}Open SOC report</a></div>
+  </div>
+  <div class="grid3">
+    <article class="card report k-rose">
+      <div class="report-top"><span class="report-ic">{{ ic('file-chart-column', 'ic-lg') }}</span><span class="tag">HTML · printable</span></div>
+      <h3>Executive SOC report</h3>
+      <p class="sub">Alerts, events, response activity and the policy in force. Opens a printable page; use Print, then Save as PDF.</p>
+      <ul><li>{{ ic('check') }}Severity and alert-type summary</li><li>{{ ic('check') }}Active IP restrictions</li><li>{{ ic('check') }}Detection policy snapshot</li></ul>
+      <a class="btn primary" href="/api/report/soc.html" target="_blank" rel="noopener">{{ ic('external-link') }}Generate report</a>
+    </article>
+    <article class="card report k-champ">
+      <div class="report-top"><span class="report-ic">{{ ic('clock') }}</span><span class="tag">CSV</span></div>
+      <h3>Incident timeline</h3>
+      <p class="sub">Chronological alert and response timeline merged into one file, ready for a spreadsheet or SIEM import.</p>
+      <ul><li>{{ ic('check') }}Alerts and response actions</li><li>{{ ic('check') }}Actor, IP and details per row</li></ul>
+      <a class="btn" href="/api/report/incidents.csv" download>{{ ic('file-down') }}Download CSV</a>
+    </article>
+    <article class="card report k-lav">
+      <div class="report-top"><span class="report-ic">{{ ic('database') }}</span><span class="tag">CSV</span></div>
+      <h3>Alert register</h3>
+      <p class="sub">Every alert with type, severity, detection method, occurrences, confidence and status.</p>
+      <ul><li>{{ ic('check') }}Full alert history</li><li>{{ ic('check') }}Same export as Security Events</li></ul>
+      <a class="btn" href="/api/report/alerts.csv" download>{{ ic('file-down') }}Download CSV</a>
+    </article>
+  </div>
+  <div class="grid2 mt">
+    <article class="card report k-champ" style="opacity:.85">
+      <div class="report-top"><span class="report-ic">{{ ic('mail') }}</span><span class="demo-badge">Dataset report</span></div>
+      <h3>Email crypto report</h3>
+      <p class="sub">TLS, ciphers, certificates and remediation from uploaded datasets.</p>
+      <button class="btn" data-go="email">Open email report</button>
+    </article>
+    <section class="card">
+      <div class="card-head"><div><h3>{{ ic('info') }}About these reports</h3></div></div>
+      <p class="sub">Reports are generated on demand from the live database, so they always reflect the current state. No report history is stored. SOC reset clears live SOC reports only; uploaded email history is retained.</p>
+    </section>
+  </div>
 </div>
-<div class="card tablecard"><h3>Alert Queue</h3><table><thead><tr><th>Priority</th><th>Finding</th><th>Source</th><th>Risk</th><th>Recommended Action</th><th>Status</th><th></th></tr></thead><tbody id="alertsBody"></tbody></table></div></div>
 
-<!-- LOGS -->
-<div class="screen" id="logs"><div class="head"><div><h1>Log Health</h1><p>Expected log streams, delays and monitoring gaps</p></div><button class="btn primary" id="logsCheckBtn">Check Now</button></div>
-<div class="grid4"><div class="card"><div class="sub">Streams Monitored</div><div class="metric" id="logsMonitoredN">—</div></div><div class="card"><div class="sub">Healthy</div><div class="metric good" id="logsHealthyN">—</div></div><div class="card"><div class="sub">Delayed</div><div class="metric warn" id="logsDelayedN">—</div></div><div class="card"><div class="sub">Missing</div><div class="metric up" id="logsMissingN">—</div></div></div>
-<div class="card tablecard"><h3>Log Stream Status</h3><table><thead><tr><th>Source</th><th>Last Received</th><th>Alert After</th><th>Delay</th><th>Status</th></tr></thead><tbody id="logsBody"></tbody></table></div></div>
-
-<!-- AUTH -->
-<div class="screen" id="auth"><div class="head"><div><h1>Authentication Monitoring</h1><p>Failed-login activity and threshold-based detection (evaluated live on every failed login)</p></div><button class="btn primary" id="authEvalBtn">Refresh now</button></div>
-<div class="grid3"><div class="card"><div class="sub">Failed Attempts</div><div class="metric" id="authFailedN">—</div></div><div class="card"><div class="sub">Threshold Crossings</div><div class="metric" id="authCrossN">—</div></div><div class="card"><div class="sub">Sources Blocked</div><div class="metric good" id="authBlockedN">—</div></div></div>
-<div class="card tablecard"><h3>Authentication Anomalies</h3><table><thead><tr><th>Source IP</th><th>User / Target</th><th>Failures</th><th>Window</th><th>Severity</th><th>Action</th></tr></thead><tbody id="authBody"></tbody></table></div></div>
-
-<!-- EMAIL -->
-<div class="screen" id="email"><div class="head"><div><h1>Email Security Posture</h1><p>Passive cryptographic assessment of SMTP, IMAP and POP3 traffic</p></div><button class="btn primary" onclick="go('pcap')">Analyze PCAP</button></div>
-<div class="email-hero"><h2>SecureMailScope Intelligence</h2><p>Assess TLS versions, cipher suites, STARTTLS negotiations and digital certificates from captured email traffic without decrypting protected email content.</p><span class="scope-note">Teammate's email module: UI layout only, not connected to this SOC backend</span>
-<div class="email-stats"><div class="email-stat"><b>14</b><span>Sessions analyzed</span></div><div class="email-stat"><b>09</b><span>Crypto findings</span></div><div class="email-stat"><b>03</b><span>High risk</span></div><div class="email-stat"><b>65/100</b><span>Posture score</span></div></div></div>
-<div class="grid2"><div class="card"><h3>Cryptographic Findings</h3><div class="finding"><div class="finding-top"><b>Obsolete TLS Version</b><span class="pill critical">High</span></div><small>SMTP • TLS 1.0 observed in captured session</small></div>
-<div class="finding"><div class="finding-top"><b>Weak Cipher Suite</b><span class="pill moderate">Medium</span></div><small>IMAP • Weak cipher negotiated</small></div>
-<div class="finding"><div class="finding-top"><b>STARTTLS Configuration</b><span class="pill moderate">Medium</span></div><small>SMTP • Encryption transition requires review</small></div>
-<div class="finding"><div class="finding-top"><b>Certificate Expiration</b><span class="pill critical">High</span></div><small>IMAP • Certificate validity period issue</small></div></div>
-<div class="card"><h3>Overall Email Security Risk</h3><div class="sub">Based on analyzed cryptographic findings</div><div class="risk" style="margin-top:18px"><div class="ring"></div><div><b style="font-size:17px">Moderate Risk</b><p style="font-size:11px;color:#667085">65 / 100 posture score</p><span class="pill moderate">Remediation recommended</span></div></div>
-<div class="pills"><span class="pill info">SMTP</span><span class="pill info">IMAP</span><span class="pill info">POP3</span></div></div></div>
+<div class="screen" id="how">
+  <div class="head">
+    <div><h1>How It Works</h1><p>Follow events from ingestion through detection, severity assignment and response.</p></div>
+  </div>
+  <section class="card" id="howCard" aria-label="How automated response works"></section>
 </div>
 
-<!-- PCAP -->
-<div class="screen" id="pcap"><div class="head"><div><h1>PCAP Analysis</h1><p>Upload an authorized capture for passive email and network security analysis</p></div></div>
-<div class="card"><div class="upload"><div class="big">⇧</div><h3>Drop PCAP file here</h3><p>Supported workflow: SMTP, IMAP, POP3 traffic and TLS/STARTTLS analysis</p><span class="scope-note">Teammate's email module: UI layout only, not connected to this SOC backend</span><br><button class="btn primary" style="margin-top:12px" onclick="simulatePCAP()">Select & Analyze PCAP</button></div>
-<div class="file-list"><div class="file"><span>mail_lab_capture_01.pcap</span><span class="pill low">Analyzed</span></div><div class="file"><span>smtp_tls_test.pcap</span><span class="pill moderate">4 Findings</span></div><div class="file"><span>auth_firewall_sample.pcap</span><span class="pill info">Processing</span></div></div></div>
-<div class="grid3" style="margin-top:14px"><div class="card"><div class="sub">Packets</div><div class="metric">18,420</div></div><div class="card"><div class="sub">Email Sessions</div><div class="metric">14</div></div><div class="card"><div class="sub">Findings</div><div class="metric warn">09</div></div></div></div>
-
-<!-- CERTS -->
-<div class="screen" id="certs"><div class="head"><div><h1>Certificates & TLS</h1><p>Certificate validation, protocol and cipher visibility from captured sessions</p><span class="scope-note">Teammate's email module: UI layout only, not connected to this SOC backend</span></div></div>
-<div class="grid3"><div class="card"><div class="sub">TLS 1.3 Sessions</div><div class="metric good">08</div></div><div class="card"><div class="sub">Legacy TLS Sessions</div><div class="metric up">03</div></div><div class="card"><div class="sub">Certificate Issues</div><div class="metric warn">04</div></div></div>
-<div class="card tablecard"><h3>Cryptographic Observations</h3><table><thead><tr><th>Protocol</th><th>TLS</th><th>Cipher</th><th>Certificate</th><th>Finding</th><th>Risk</th></tr></thead><tbody>
-<tr><td>SMTP</td><td>TLS 1.0</td><td>Legacy</td><td>Valid</td><td>Obsolete protocol</td><td><span class="pill critical">High</span></td></tr>
-<tr><td>IMAP</td><td>TLS 1.2</td><td>Weak</td><td>Valid</td><td>Weak cipher suite</td><td><span class="pill moderate">Medium</span></td></tr>
-<tr><td>SMTP</td><td>TLS 1.2</td><td>Strong</td><td>Expired</td><td>Certificate expiration</td><td><span class="pill critical">High</span></td></tr>
-<tr><td>POP3</td><td>TLS 1.3</td><td>Strong</td><td>Valid</td><td>No issue detected</td><td><span class="pill low">Low</span></td></tr>
-</tbody></table></div></div>
-
-<!-- RESPONSE -->
-<div class="screen" id="response"><div class="head"><div><h1>Response Console</h1><p>Controlled response actions and audit trail</p></div><button class="btn primary" id="respTestBtn">Test Policy</button></div>
-<div class="grid3"><div class="card"><div class="sub">Actions Today</div><div class="metric" id="respActionsN">—</div></div><div class="card"><div class="sub">Active Restrictions</div><div class="metric" id="respActiveN">—</div></div><div class="card"><div class="sub">Pending Approval</div><div class="metric warn" id="respPendingN">—</div></div></div>
-<div class="card tablecard"><h3>Active Restrictions</h3><table><thead><tr><th>IP</th><th>Blocked at</th><th>Expires</th><th>Triggered by</th><th></th></tr></thead><tbody id="blocksBody"></tbody></table></div>
-<div class="card tablecard"><h3>Response Audit Trail</h3><table><thead><tr><th>Time</th><th>Trigger</th><th>Source</th><th>By</th><th>Action</th><th>Duration</th><th>Status</th></tr></thead><tbody id="responseBody"></tbody></table></div></div>
-
-<!-- REPORTS -->
-<div class="screen" id="reports"><div class="head"><div><h1>Reports & Analytics</h1><p>Generate security posture, incident and cryptographic assessment reports</p></div><a class="btn primary" href="/api/report/soc.html" target="_blank">Open SOC Report</a></div>
-<div class="grid3"><div class="card"><h3>Executive SOC Report</h3><div class="sub">Alerts, events, response activity and policy. Opens a printable page (use Print, then Save as PDF)</div><a class="btn" style="margin-top:15px" href="/api/report/soc.html" target="_blank">Generate</a></div><div class="card"><h3>Email Crypto Report</h3><div class="sub">TLS, ciphers, certificates and remediation<br><span class="scope-note">teammate's module</span></div><button class="btn" style="margin-top:15px" disabled>Teammate's module</button></div><div class="card"><h3>Incident Report</h3><div class="sub">Chronological alert and response timeline, downloaded as CSV</div><a class="btn" style="margin-top:15px" href="/api/report/incidents.csv" download>Download</a></div></div>
-<div class="card tablecard"><h3>About these reports</h3><p class="sub">Reports are generated on demand from the live database, so they always reflect the current state. No stored report history.</p></div></div>
-
-<!-- SETTINGS -->
-<div class="screen" id="how"><div class="head"><div><h1>How It Works</h1><p>What the platform takes in, how each event is judged, and what it does about it</p></div></div>
-<div class="card" id="howCard"></div></div>
-<div class="screen" id="settings"><div class="head"><div><h1>Configuration</h1><p>Detection thresholds, monitoring policies and response controls</p></div><button class="btn primary" id="saveConfigBtn">Save Changes</button></div>
-<div class="grid2"><div class="card"><h3>SOC Detection Rules</h3><div class="settings">
-<div class="setting"><span>Log delay threshold (seconds)</span><input class="cfg" id="cfgDelay" type="number" min="5"></div>
-<div class="setting"><span>Failed-login threshold (attempts)</span><input class="cfg" id="cfgFails" type="number" min="2"></div>
-<div class="setting"><span>Failed-login window (seconds)</span><input class="cfg" id="cfgWindow" type="number" min="10"></div>
-<div class="setting"><span>IP block duration (hours)</span><input class="cfg" id="cfgBlockHrs" type="number" min="1"></div>
-<div class="setting"><span>AI suspicious-behaviour detection (ML)</span><input type="checkbox" id="cfgMl"></div>
-<div class="setting"><span>Automated response (block Critical + high-confidence only)</span><input type="checkbox" id="cfgAuto"></div>
-</div></div>
-<div class="card"><h3>Email Security Policies <span class="scope-note">teammate's module</span></h3><div class="settings">
-<div class="setting"><span>Analyze SMTP traffic</span><div class="toggle"></div></div>
-<div class="setting"><span>Analyze IMAP traffic</span><div class="toggle"></div></div>
-<div class="setting"><span>Analyze POP3 traffic</span><div class="toggle"></div></div>
-<div class="setting"><span>Certificate validation</span><div class="toggle"></div></div>
-<div class="setting"><span>AI/ML risk scoring</span><div class="toggle"></div></div>
-</div></div></div>
-<div class="card" style="margin-top:14px"><h3>Automated Response Policy</h3><p class="sub">Responses are limited to selected high-confidence security events and are recorded in the audit trail.</p><div class="pills" id="policyPills"></div></div></div>
+<!-- ================================================================ SETTINGS -->
+<div class="screen" id="settings">
+  <div class="head">
+    <div><h1>Configuration</h1><p>Detection thresholds, monitoring policies and response controls. Saved changes apply immediately to new events.</p></div>
+    <div class="actions"><span class="unsaved" id="cfgUnsaved">Unsaved changes</span><button class="btn primary" id="saveConfigBtn" type="button">{{ ic('check') }}Save changes</button></div>
+  </div>
+  <div class="grid2">
+    <section class="card" aria-labelledby="rulesTitle">
+      <div class="card-head"><div><h3 id="rulesTitle">{{ ic('sliders-horizontal') }}SOC detection rules</h3><p class="sub">Live backend settings, stored in settings.json</p></div><span class="pill low">Live</span></div>
+      <div class="settings">
+        <div class="setting"><label class="setting-label" for="cfgDelay"><b>Log delay threshold</b><small>A source silent for longer than this raises a Log Delay alert</small></label><span class="field"><input class="cfg" id="cfgDelay" type="number" min="5"><span class="unit">sec</span></span></div>
+        <div class="setting"><label class="setting-label" for="cfgFails"><b>Failed-login threshold</b><small>Failures from one IP inside the window that trigger an alert</small></label><span class="field"><input class="cfg" id="cfgFails" type="number" min="2"><span class="unit">tries</span></span></div>
+        <div class="setting"><label class="setting-label" for="cfgWindow"><b>Failed-login window</b><small>Sliding window used to count failures</small></label><span class="field"><input class="cfg" id="cfgWindow" type="number" min="10"><span class="unit">sec</span></span></div>
+        <div class="setting"><label class="setting-label" for="cfgBlockHrs"><b>IP block duration</b><small>How long a simulated restriction stays active</small></label><span class="field"><input class="cfg" id="cfgBlockHrs" type="number" min="1"><span class="unit">hours</span></span></div>
+        <div class="setting"><label class="setting-label" for="cfgMl"><b>AI suspicious-behaviour detection</b><small>Isolation Forest scoring of network events</small></label><input class="switch" type="checkbox" id="cfgMl"></div>
+        <div class="setting"><label class="setting-label" for="cfgTriage"><b>GUIDE alert triage</b><small>Classify GUIDE-format alerts when a trained model is available</small></label><input class="switch" type="checkbox" id="cfgTriage"></div>
+        <div class="setting"><label class="setting-label" for="cfgAuto"><b>Automated response</b><small>Block Critical and high-confidence alerts only</small></label><input class="switch" type="checkbox" id="cfgAuto"></div>
+      </div>
+    </section>
+<section class="card"><h3>Email analysis policy</h3><p class="sub">SMTP, IMAP and POP3 analysis, certificate checks and ML scoring are enabled. Uploaded evidence never triggers simulated IP blocking. Claude is optional and configured through ANTHROPIC_API_KEY.</p></section>
+  </div>
+  <section class="card mt" aria-labelledby="polTitle">
+    <div class="card-head"><div><h3 id="polTitle">{{ ic('zap') }}Automated response policy</h3><p class="sub">Responses are limited to high-confidence security events and are recorded in the audit trail.</p></div></div>
+    <div class="policy-grid">
+      <div class="policy-step"><b>{{ ic('activity', 'ic-sm') }}Detect</b><small>Rules and the ML model score every event as it arrives.</small></div>
+      <div class="policy-step"><b>{{ ic('triangle-alert', 'ic-sm') }}Classify</b><small>Severity is assigned; repeat detections escalate one incident.</small></div>
+      <div class="policy-step"><b>{{ ic('shield-ban', 'ic-sm') }}Respond</b><small>Only Critical and high-confidence alerts are auto-blocked; the allowlist is respected.</small></div>
+      <div class="policy-step"><b>{{ ic('list-checks', 'ic-sm') }}Audit</b><small>Every action lands in the response audit trail.</small></div>
+    </div>
+    <div class="pills" id="policyPills"></div>
+  </section>
+</div>
 
 </section>
-</main></div>
+</main>
+</div>
 
-<div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><div><h3 id="mtitle" style="margin:0">Event Details</h3><div class="sub">Unified security finding</div></div><button class="close" onclick="closeModal()">✕</button></div><div class="details"><div class="detail"><small>Source</small><b id="m1">Authentication</b></div><div class="detail"><small>Severity</small><b id="m2">Critical</b></div><div class="detail"><small>Detection</small><b id="m3">Rule + AI</b></div><div class="detail"><small>Recommended Action</small><b id="m4">Review / Respond</b></div></div><button class="btn primary" style="margin-top:15px" onclick="toast('Action recorded');closeModal()">Acknowledge & Record</button></div></div>
-<div class="toast" id="toastbox"></div>
+<!-- ================================================================ MODAL / TOAST -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="modalbox">
+    <div class="modalhead">
+      <div><h3 id="mtitle">Event details</h3><div class="sub" id="modalSub">Unified security finding</div></div>
+      <button class="close" type="button" onclick="closeModal()" aria-label="Close">{{ ic('x') }}</button>
+    </div>
+    <div class="details">
+      <div class="detail"><small>Source</small><b id="m1">-</b></div>
+      <div class="detail"><small>Severity</small><b id="m2">-</b></div>
+      <div class="detail"><small>Detection</small><b id="m3">-</b></div>
+      <div class="detail"><small>Status</small><b id="m4">-</b></div>
+      <div class="detail"><small>Source IP</small><b id="m5" class="mono">-</b></div>
+      <div class="detail"><small>Last updated</small><b id="m6" class="mono">-</b></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" onclick="closeModal()">Close</button>
+      <button class="btn primary" type="button" data-go="alerts" onclick="closeModal()">{{ ic('siren') }}Review in alert queue</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toastbox" role="status" aria-live="polite"></div>
 
-<script>
-const screens=[...document.querySelectorAll('.screen')];
-function go(id,btn){
- screens.forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');
- document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');
- window.scrollTo({top:0,behavior:'smooth'});
- if (window.onScreenShown) window.onScreenShown(id);
-}
-function toast(msg){const t=document.getElementById('toastbox');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function simulatePCAP(){toast('PCAP analysis belongs to the email module (teammate\'s part). Nothing is analysed by the SOC backend.',4500)}
-function closeModal(){document.getElementById('modal').classList.remove('show')}
-</script>
-<script src="/static/js/app.js"></script>
-</body>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/email_security.js') }}"></script></body>
 </html>
